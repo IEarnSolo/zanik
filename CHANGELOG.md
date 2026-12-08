@@ -2,6 +2,13 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.97] - 2026-12-08
+
+### Fixed
+
+- Make the unsupported-build maintenance checker accept GitHub's minified latest-release response and follow the release-asset redirect before validating `release-manifest.json`, so it can correctly report an available compatible stable release.
+- Cover the public response shape and required redirect handling in the compatible-release checker regression test.
+
 ## [0.2.96] - 2026-12-08
 
 ### Changed
