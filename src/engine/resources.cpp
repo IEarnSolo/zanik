@@ -326,6 +326,11 @@ bool InitializeResourceTracking(uintptr_t moduleBase,uintptr_t moduleEnd){
         getGameTimeOffset=0x0A7AA060;getTimeProviderOffset=0x0A851100;
         getRespawnIntervalOffset=0x0AAEEBE0;getFoliageDepictableOffset=0x0AB0CB70;
         setUnavailableOffset=0x0AAC35B0;setResourceAmountOffset=0x0AAEE060;respawnElapsedOffset=0x0AAEF6B0;
+    }else if(hash=="c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679"){
+        timeProviderNeedsSubsystem=true;
+        getGameTimeOffset=0x0A8BA190;getTimeProviderOffset=0x0A8C2E20;
+        getRespawnIntervalOffset=0x0AC424F0;getFoliageDepictableOffset=0x0AC69120;
+        setUnavailableOffset=0x0AC20DF0;setResourceAmountOffset=0x0AC41960;respawnElapsedOffset=0x0AC42FC0;
     }else{compatibility=-2;return false;}
     if(moduleBase+getGameTimeOffset<moduleBase||moduleBase+getGameTimeOffset>=moduleEnd){compatibility=-3;return false;}
     if(!InstallSetUnavailableHook(moduleBase,moduleEnd)||!InstallSetResourceAmountHook(moduleBase,moduleEnd)||!InstallRespawnElapsedHook(moduleBase,moduleEnd)){compatibility=-4;return false;}

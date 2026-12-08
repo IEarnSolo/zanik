@@ -28,8 +28,8 @@ assert f'previewSha="{server_sha}"' in reader
 assert "0x0A672E80" in reader and "0x0A675E60" in reader
 
 policy = (root / "src/engine/storage_compatibility_policy.h").read_text()
-assert server_sha in policy and "CandidateSha" in policy
-assert "hash == LatestReviewedSha || hash == CandidateSha" in policy
+assert server_sha in policy and "PreviousCandidateSha" in policy
+assert "hash == LatestReviewedSha || hash == PreviousCandidateSha;" in policy
 assert "return hash == LegacyCandidateSha;" in policy
 
 storage = (root / "src/engine/admin_storage.cpp").read_text()
@@ -52,7 +52,7 @@ for offset in ("0x0A72E940", "0x0A72F5F0", "0x0A533090"):
     assert offset in activity_test
 
 graves = (root / "src/engine/admin_gravestone.cpp").read_text()
-assert f'CandidateSha="{server_sha}"' in graves
+assert f'PreviousCandidateSha="{server_sha}"' in graves
 for offset in ("0x0A6613D0", "0x0A65FFD0", "0x0A6605B0", "0x0A65EDF0",
                "0x0A65C730", "0x0A65CA10", "0x09E23940", "0x09E1A7F0", "0x09E23270"):
     assert offset in graves

@@ -748,6 +748,144 @@
           }
         }
       }
+    },
+    {
+      "sha256": "f73f60d29bd033fb05b9ac9a3e2f45b9c32edbbb9a5c1c95fa0874f8dc867f43",
+      "jsonTargets": [
+        "/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)",
+        "/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)",
+        "/UI/JournalData/",
+        "/GameFeatures/[^/]+/Content/(?:Gameplay|World)/",
+        "DA_BuildPieceCatalogue_Default",
+        "DT_CraftingStationsDataTable",
+        "DT_ProcessingStationDataTable"
+      ],
+      "recipe": {
+        "schemaVersion": 22,
+        "engine": "GAME_UE5_6",
+        "jsonFilter": "(?:/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)|/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)|/UI/JournalData/|/GameFeatures/[^/]+/Content/(?:Gameplay|World)/|DA_BuildPieceCatalogue_Default|DT_CraftingStationsDataTable|DT_ProcessingStationDataTable)",
+        "textureFilter": "(?:/Art/UI/Map/T_WorldMap_Landmass\\.uasset$|/UI/(?:Icons|JournalData)/|/Art/UI/Icons/|T_Icon_(?:SkillTree_|Tag_Skill_|Lodestone|Gravestone|Plans))",
+        "fontFilter": "/UI/Fonts/Jancient\\.ufont$",
+        "requiredTextureAssets": [
+          "T_WorldMap_Landmass",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_LodestoneMapIcon",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_Icons_Journal_Cat_Knowledge_Places_Selected",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Primary",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Secondary",
+          "T_Icon_Gravestone",
+          "T_Icon_Plans"
+        ],
+        "catalogProfile": {
+          "version": "client-27123512-reviewed-13",
+          "clientBuild": "27123512",
+          "exportCounts": {"jsonFiles": 18279, "worldPartitionCells": 1731},
+          "catalogCounts": {
+            "buildings/catalog.json:pieces": 1142,
+            "npc-catalog.json:nodes": 2964,
+            "npc-catalog.json:types": 171,
+            "quest-catalog.json:objectives": 223,
+            "quest-catalog.json:quests": 42,
+            "quest-step-locations.json:markers": 702,
+            "quest-step-locations.json:quests": 42,
+            "quest-step-locations.json:steps": 235,
+            "recipe-unlocks.json:entries": 1615,
+            "resource-catalog.json:nodes": 31910,
+            "resource-catalog.json:types": 26
+          }
+        }
+      }
+    },
+    {
+      "sha256": "b55a04d10a7c52ac4213b378b48011d23db0d6187e20d5028c64e3c88ceb3d1c",
+      "jsonTargets": [
+        "/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)",
+        "/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)",
+        "/UI/JournalData/",
+        "/GameFeatures/[^/]+/Content/(?:Gameplay|World)/",
+        "DA_BuildPieceCatalogue_Default",
+        "DT_CraftingStationsDataTable",
+        "DT_ProcessingStationDataTable"
+      ],
+      "recipe": {
+        "schemaVersion": 23,
+        "engine": "GAME_UE5_6",
+        "jsonFilter": "(?:/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)|/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)|/UI/JournalData/|/GameFeatures/[^/]+/Content/(?:Gameplay|World)/|DA_BuildPieceCatalogue_Default|DT_CraftingStationsDataTable|DT_ProcessingStationDataTable)",
+        "textureFilter": "(?:/Art/UI/Map/T_WorldMap_Landmass\\.uasset$|/UI/(?:Icons|JournalData)/|/Art/UI/Icons/|T_Icon_(?:SkillTree_|Tag_Skill_|Lodestone|Gravestone|Plans))",
+        "fontFilter": "/UI/Fonts/Jancient\\.ufont$",
+        "requiredTextureAssets": [
+          "T_WorldMap_Landmass",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_LodestoneMapIcon",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_Icons_Journal_Cat_Knowledge_Places_Selected",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Primary",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Secondary",
+          "T_Icon_Gravestone",
+          "T_Icon_Plans"
+        ],
+        "catalogProfile": {
+          "version": "client-27123512-reviewed-14",
+          "clientBuild": "27123512",
+          "exportCounts": {"jsonFiles": 20814, "worldPartitionCells": 2610},
+          "catalogCounts": {
+            "buildings/catalog.json:pieces": 1142,
+            "npc-catalog.json:nodes": 3042,
+            "npc-catalog.json:types": 175,
+            "quest-catalog.json:objectives": 246,
+            "quest-catalog.json:quests": 47,
+            "quest-step-locations.json:markers": 747,
+            "quest-step-locations.json:quests": 47,
+            "quest-step-locations.json:steps": 262,
+            "recipe-unlocks.json:entries": 1963,
+            "resource-catalog.json:nodes": 33115,
+            "resource-catalog.json:types": 26
+          }
+        }
+      }
+    },
+    {
+      "sha256": "ecb254cb599b88691de4478e45d83800a73ec09cb6a4d8f89f66cb107adb917b",
+      "jsonTargets": [
+        "/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)",
+        "/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)",
+        "/UI/JournalData/",
+        "/GameFeatures/[^/]+/Content/(?:Gameplay|World)/",
+        "DA_BuildPieceCatalogue_Default",
+        "DT_CraftingStationsDataTable",
+        "DT_ProcessingStationDataTable"
+      ],
+      "recipe": {
+        "schemaVersion": 24,
+        "engine": "GAME_UE5_6",
+        "jsonFilter": "(?:/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)|/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)|/UI/JournalData/|/GameFeatures/[^/]+/Content/(?:Gameplay|World)/|DA_BuildPieceCatalogue_Default|DT_CraftingStationsDataTable|DT_ProcessingStationDataTable)",
+        "textureFilter": "(?:/Art/UI/Map/T_WorldMap_Landmass\\.uasset$|/UI/(?:Icons|JournalData)/|/Art/UI/Icons/|T_Icon_(?:SkillTree_|Tag_Skill_|Lodestone|Gravestone|Plans))",
+        "fontFilter": "/UI/Fonts/Jancient\\.ufont$",
+        "requiredTextureAssets": [
+          "T_WorldMap_Landmass",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_LodestoneMapIcon",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_Icons_Journal_Cat_Knowledge_Places_Selected",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Primary",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Secondary",
+          "T_Icon_Gravestone",
+          "T_Icon_Plans"
+        ],
+        "catalogProfile": {
+          "version": "client-27123512-reviewed-15",
+          "clientBuild": "27123512",
+          "exportCounts": {"jsonFiles": 20814, "worldPartitionCells": 2610},
+          "catalogCounts": {
+            "buildings/catalog.json:pieces": 1142,
+            "npc-catalog.json:nodes": 3042,
+            "npc-catalog.json:types": 175,
+            "quest-catalog.json:objectives": 246,
+            "quest-catalog.json:quests": 47,
+            "quest-step-locations.json:markers": 754,
+            "quest-step-locations.json:quests": 47,
+            "quest-step-locations.json:steps": 262,
+            "recipe-unlocks.json:entries": 1963,
+            "resource-catalog.json:nodes": 33115,
+            "resource-catalog.json:types": 26
+          }
+        }
+      }
     }
   ]
 }

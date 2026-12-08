@@ -49,6 +49,12 @@ struct PawnCacheLock {
     pthread_mutex_t* mutex_;
 };
 
+bool UsesExpandedPlayerCharacterLayout() {
+    static const bool expanded = FileSha256("/proc/self/exe") ==
+        "c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679";
+    return expanded;
+}
+
 void ReadDoubleTriple(uintptr_t address, double& a, double& b, double& c) {
     if (!Mem::Readable((void*)address, sizeof(double) * 3)) return;
     double values[3] = {};
@@ -134,13 +140,15 @@ void Engine::ReadAttributeArrays(uintptr_t attributesComponent, uintptr_t attrib
 bool Engine::ReadHealthAndAttributes(PlayerInfo& info) const {
     if (!IsA(info.pawnPtr, "DominionPlayerCharacter")) return false;
 
-    uintptr_t health = Mem::ReadPtr(info.pawnPtr + Offsets::DomPlayerChar_HealthComponent);
+    const uintptr_t healthOffset=UsesExpandedPlayerCharacterLayout()?0x1538:Offsets::DomPlayerChar_HealthComponent;
+    const uintptr_t attributesOffset=UsesExpandedPlayerCharacterLayout()?0x1528:Offsets::DomPlayerChar_AttributesComponent;
+    uintptr_t health = Mem::ReadPtr(info.pawnPtr + healthOffset);
     if (!health || !Mem::Readable((void*)health, 0x1B8) || !IsA(health,"PlayerHealthComponent")) return false;
 
     info.canDie = Mem::ReadU8(health + Offsets::Health_bCanDie) != 0;
 
     uintptr_t attributesComponent =
-        Mem::ReadPtr(info.pawnPtr + Offsets::DomPlayerChar_AttributesComponent);
+        Mem::ReadPtr(info.pawnPtr + attributesOffset);
     if (!attributesComponent || !Mem::Readable((void*)attributesComponent, 0x1B8) || !IsA(attributesComponent,"DominionAttributesComponent")) return false;
 
     ReadAttributeArrays(attributesComponent, Offsets::Attributes_FloatAttributes,

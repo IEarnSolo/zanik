@@ -710,6 +710,8 @@ class ManagerTests(unittest.TestCase):
             game = root / "game"
             executable = game / "RSDragonwilds/Binaries/Win64/RSDragonwilds-Win64-Shipping.exe"
             executable.parent.mkdir(parents=True); executable.write_bytes(b"game-v1")
+            content = game / "RSDragonwilds/Content/Paks/RSDragonwilds-Windows.pak"
+            content.parent.mkdir(parents=True); content.write_bytes(b"content-v1")
             (tools / "asset-tools").mkdir(parents=True)
             (tools / "asset-tools/extraction-recipes.json").write_bytes(b"recipe")
             (tools / "asset-tools/tools.lock.json").write_bytes(b"lock")
@@ -722,7 +724,8 @@ class ManagerTests(unittest.TestCase):
                 "schemaVersion": 1, "stage": "mappings", "fingerprints": fingerprints
             }))
             self.assertTrue(extractor.resume_compatibility(work, game)["compatible"])
-            manifest = {"sourceExecutable": {"sha256": fingerprints["gameExecutableSha256"]}}
+            manifest = {"sourceExecutable": {"sha256": fingerprints["gameExecutableSha256"]},
+                        "sourceContainers": [{"name": content.name, "size": content.stat().st_size}]}
             bundle = root / "bundle.zip"
             with zipfile.ZipFile(bundle, "w") as archive:
                 archive.writestr("asset-manifest.json", json.dumps(manifest))
@@ -741,6 +744,14 @@ class ManagerTests(unittest.TestCase):
             self.assertTrue(status["mappingRequired"])
             self.assertTrue(extractor.extraction_requires_mapping(game, work, incremental=True))
 
+            executable.write_bytes(b"game-v1")
+            content.write_bytes(b"content-v2-expanded")
+            status = extractor.resume_compatibility(work, game)
+            self.assertTrue(status["compatible"])
+            self.assertEqual(status["mismatches"], ["gameContentSha256"])
+            self.assertFalse(status["mappingRequired"])
+            self.assertFalse(extractor.bundle_compatible_with_game(bundle, game))
+
             contract = {"extractionRecipeVersion": 5,
                         "compatibilityProfileVersion": "reviewed-5",
                         "extractionRecipeSha256": "a" * 64}
@@ -749,7 +760,7 @@ class ManagerTests(unittest.TestCase):
                              "compatibilityProfile": {"version": "reviewed-5"}})
             with zipfile.ZipFile(bundle, "w") as archive:
                 archive.writestr("asset-manifest.json", json.dumps(manifest))
-            executable.write_bytes(b"game-v1")
+            content.write_bytes(b"content-v1")
             self.assertFalse(extractor.extraction_requires_mapping(game, work, incremental=True))
             self.assertTrue(extractor.extraction_requires_mapping(game, None, incremental=True))
             self.assertTrue(extractor.extraction_requires_mapping(game, work))
@@ -815,6 +826,8 @@ class ManagerTests(unittest.TestCase):
             root = Path(temporary); tools = root / "tools"; game = root / "game"
             executable = game / "RSDragonwilds/Binaries/Win64/RSDragonwilds-Win64-Shipping.exe"
             executable.parent.mkdir(parents=True); executable.write_bytes(b"same-game")
+            content = game / "RSDragonwilds/Content/Paks/RSDragonwilds-Windows.pak"
+            content.parent.mkdir(parents=True); content.write_bytes(b"same-content")
             recipe_path = tools / "asset-tools/extraction-recipes.json"
             recipe_path.parent.mkdir(parents=True)
             recipe_path.write_text(json.dumps({"schemaVersion": 5,
@@ -824,6 +837,7 @@ class ManagerTests(unittest.TestCase):
             fingerprints = AssetExtractor(tools, BundleCache(root / "cache")).current_fingerprints(game)
             manifest = {"gameBuild": "123", "generatedAt": "2026-10-17T00:00:00Z",
                         "sourceExecutable": {"sha256": fingerprints["gameExecutableSha256"]},
+                        "sourceContainers": [{"name": content.name, "size": content.stat().st_size}],
                         "extractionRecipeVersion": contract["extractionRecipeVersion"],
                         "extractionRecipeSha256": contract["extractionRecipeSha256"],
                         "compatibilityProfile": {"version": contract["compatibilityProfileVersion"]}}
@@ -850,17 +864,22 @@ class ManagerTests(unittest.TestCase):
             root = Path(temporary); tools = root / "tools"; game = root / "game"; work = root / "work"
             executable = game / "RSDragonwilds/Binaries/Win64/RSDragonwilds-Win64-Shipping.exe"
             executable.parent.mkdir(parents=True); executable.write_bytes(b"same-game")
+            content = game / "RSDragonwilds/Content/Paks/RSDragonwilds-Windows.pak"
+            content.parent.mkdir(parents=True); content.write_bytes(b"same-content")
             (tools / "asset-tools").mkdir(parents=True)
             (tools / "asset-tools/extraction-recipes.json").write_text("new-recipe")
             (tools / "asset-tools/tools.lock.json").write_text("tools")
             cache = BundleCache(root / "cache"); extractor = AssetExtractor(tools, cache)
-            executable_sha = extractor.current_fingerprints(game)["gameExecutableSha256"]
+            fingerprints = extractor.current_fingerprints(game)
+            executable_sha = fingerprints["gameExecutableSha256"]
+            content_sha = fingerprints["gameContentSha256"]
             old_sha, new_sha = "a" * 64, "b" * 64
             manifest = {"schemaVersion": 2, "compatibility": "compatible",
                         "extractionStage": "validated-and-packaged", "gameBuild": "1",
                         "generatedAt": "2026-10-20T00:00:00Z",
                         "extractionRecipeSha256": old_sha,
-                        "sourceExecutable": {"sha256": executable_sha}}
+                        "sourceExecutable": {"sha256": executable_sha},
+                        "sourceContainers": [{"name": content.name, "size": content.stat().st_size}]}
             bundle = root / "old.zip"
             with zipfile.ZipFile(bundle, "w") as archive:
                 archive.writestr("asset-manifest.json", json.dumps(manifest))
@@ -868,11 +887,14 @@ class ManagerTests(unittest.TestCase):
             (work / "pipeline").mkdir(parents=True)
             (work / "pipeline/incremental-state.json").write_text(json.dumps({
                 "schemaVersion": 1, "recipeSha256": old_sha,
-                "fingerprints": {"recipeSha256": old_sha, "gameExecutableSha256": executable_sha}}))
+                "fingerprints": {"recipeSha256": old_sha, "gameExecutableSha256": executable_sha,
+                                 "gameContentSha256": content_sha}}))
             (work / "extraction-journal.json").write_text(json.dumps({
                 "schemaVersion": 1, "stage": "created",
-                "fingerprints": {"recipeSha256": new_sha, "gameExecutableSha256": executable_sha},
-                "previousFingerprints": {"recipeSha256": old_sha, "gameExecutableSha256": executable_sha}}))
+                "fingerprints": {"recipeSha256": new_sha, "gameExecutableSha256": executable_sha,
+                                 "gameContentSha256": content_sha},
+                "previousFingerprints": {"recipeSha256": old_sha, "gameExecutableSha256": executable_sha,
+                                         "gameContentSha256": content_sha}}))
             self.assertEqual(extractor.incremental_baseline_bundle(game, work), cached.path)
 
     def test_profile_store_has_only_credential_reference(self):
@@ -940,7 +962,7 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(contract["compatibilityProfileVersion"], recipe["catalogProfile"]["version"])
         self.assertEqual(contract["extractionRecipeSha256"], hashlib.sha256(
             (ROOT / "asset-tools/extraction-recipes.json").read_bytes()).hexdigest())
-        self.assertEqual(contract["extractionRecipeVersion"], 21)
+        self.assertEqual(contract["extractionRecipeVersion"], 24)
         self.assertNotEqual(contract["extractionRecipeSha256"], recipe12["sha256"])
         stale = asset_contract_presentation({
             "installed": True,

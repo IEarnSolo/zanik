@@ -202,7 +202,11 @@ def npc_catalog(args: argparse.Namespace) -> int:
         if not klass or not cdo:
             continue
         parent = ref_base(klass.get("SuperStruct") or klass.get("Super"))
-        ai = ref_base(props(cdo).get("AIClass"))
+        # Build 27119874 migrated spawn points from the hard AIClass reference
+        # to the equivalent soft AIClassPtr reference.  Accept both serialized
+        # layouts while still requiring an explicit class on the inheritance
+        # chain before a spawn can enter the public catalog.
+        ai = ref_base(props(cdo).get("AIClass") or props(cdo).get("AIClassPtr"))
         spawn_raw[str(klass.get("Name", "")).removesuffix("_C")] = {"parent": parent, "ai": ai, "properties": props(cdo)}
     resolved: dict[str, dict[str, Any]] = {}
     def resolve(name: str, seen: set[str] | None = None) -> dict[str, Any] | None:

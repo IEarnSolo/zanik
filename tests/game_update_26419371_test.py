@@ -93,7 +93,7 @@ assert profile["catalogCounts"]["quest-step-locations.json:steps"] == 235
 assert profile["catalogCounts"]["quest-step-locations.json:markers"] == 702
 assert profile["catalogCounts"]["recipe-unlocks.json:entries"] == 1615
 rules = json.loads((root / "asset-tools" / "catalog-rules.json").read_text())
-assert len(rules["reviewedUnknownRecipeTriggers"]) == 49
+assert len(rules["reviewedUnknownRecipeTriggers"]) == 50
 for name in (
     "RECIPE_Consumable_Fish_ArmouredCatfish_ReelDowner",
     "RECIPE_Consumable_Fish_Pristine_DesertSole_ReelDowner",

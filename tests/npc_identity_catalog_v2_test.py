@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as temporary:
         {"Type": "BlueprintGeneratedClass", "Name": "BP_SpawnPoint_Test_C",
          "SuperStruct": {"ObjectName": "AISpawnPoint"}},
         {"Name": "Default__BP_SpawnPoint_Test_C", "Properties": {
-            "AIClass": {"AssetPathName": "/Game/Test/BP_AI_Test.BP_AI_Test"},
+            "AIClassPtr": {"AssetPathName": "/Game/Test/BP_AI_Test.BP_AI_Test_C"},
             "RespawnDuration": {"Seconds": 120},
         }},
     ])

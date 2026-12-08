@@ -248,8 +248,8 @@ def extract_dungeon_regions(records_by_file: dict[Path, list[dict[str, Any]]]) -
                    for point in points if isinstance(point.get("OutVal"), dict)]
         if len(polygon) < 3:
             continue
-        region_name = text(props.get("RegionName"))
         region_tag = str((props.get("MapRegionTag") or {}).get("TagName", ""))
+        region_name = text(props.get("RegionName")) or humanize_identifier(region_tag.rsplit(".", 1)[-1])
         parent = "Fellhollow" if region_tag == "Location.Region.Fellhollow" else ""
         regions.append({
             "name": region_name,
@@ -318,6 +318,14 @@ def extract_dungeon_regions(records_by_file: dict[Path, list[dict[str, Any]]]) -
                         location["X"] - nearest_location["X"], location["Y"] - nearest_location["Y"]), 2)
                     region["boundaryRegionAtEntrance"] = containing[0]["displayName"]
                     region["validationNote"] = "Nearest same-world-region cooked map label is used because entrance context and map-boundary placement disagree."
+                elif len(containing) > 1:
+                    region["regionLabelActor"] = nearest_label
+                    region["regionLabelDistance"] = round(math.hypot(
+                        location["X"] - nearest_location["X"], location["Y"] - nearest_location["Y"]), 2)
+                    region["overlappingRegionsAtEntrance"] = sorted({
+                        candidate["displayName"] for candidate in containing if candidate["displayName"]
+                    })
+                    region["validationNote"] = "Nearest cooked map label is used because the entrance lies within overlapping authored map-region boundaries."
                 result[humanize_identifier(match.group(1))] = region
     return result, regions
 

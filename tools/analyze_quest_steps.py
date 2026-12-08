@@ -211,7 +211,9 @@ def main():
                 loc=location(where.get('X',1e20),where.get('Y',1e20),where.get('Z'))
                 if loc:
                     actor_label=item.get('ActorLabel') or item.get('Name')
-                    actor_placements.setdefault(actor_type,[]).append({'name':actor_label,'actor':actor_label,'kind':'world_actor',**loc,'source':str(path.relative_to(ROOT)).replace('\\','/'),'actorType':actor_type})
+                    # Keep the immutable placed-object name separately from the
+                    # editor label so reviewed relationships survive label reuse.
+                    actor_placements.setdefault(actor_type,[]).append({'name':actor_label,'actor':actor_label,'stateKey':item.get('Name') or actor_label,'kind':'world_actor',**loc,'source':str(path.relative_to(ROOT)).replace('\\','/'),'actorType':actor_type})
             if item.get('Type')=='BP_MapRegion_C':
                 points=(((component.get('Properties') or {}).get('SplineCurves') or {}).get('position') or {}).get('Points') or []
                 polygon=[(float(p['OutVal']['X']),float(p['OutVal']['Y'])) for p in points if isinstance(p.get('OutVal'),dict)]
@@ -447,9 +449,12 @@ def main():
                         if len(nodes)>1 and not target.get('allowMultiple'):raise ValueError(f"ambiguous NPC override {step_identity}: '{reference}' resolved {len(nodes)} placements; specify actorType/opaqueId or explicitly allowMultiple")
                         resolved=[{'kind':'npc','type':reference,'actorType':n.get('actorType'),'opaqueId':n.get('id'),'name':npc_type['name'],'map':{'x':n['x'],'y':n['y']},'world':{'x':n.get('worldX'),'y':n.get('worldY'),'z':n.get('worldZ')},'source':'web/npc-catalog.json'} for n in nodes]
                 elif kind=='world_actor':
-                    resolved=[placement for placements in actor_placements.values() for placement in placements if placement.get('actor')==reference or placement.get('name')==reference]
+                    resolved=[placement for placements in actor_placements.values() for placement in placements if placement.get('actor')==reference or placement.get('name')==reference or placement.get('stateKey')==reference]
+                    if target.get('actorType'):resolved=[placement for placement in resolved if placement.get('actorType')==target['actorType']]
+                    if target.get('stateKey'):resolved=[placement for placement in resolved if placement.get('stateKey')==target['stateKey']]
                 elif kind=='world_actor_type':
                     resolved=list(actor_placements.get(reference,[]))
+                    if target.get('stateKey'):resolved=[placement for placement in resolved if placement.get('stateKey')==target['stateKey']]
                 elif kind=='registry_landmark':
                     resolved=[marker for marker in landmarks if marker.get('identifier')==reference]
                 if not resolved:unresolved.append(f'{kind}:{reference}')

@@ -214,7 +214,7 @@ uintptr_t Engine::GetWorld() const {
        Mem::ReadPtr(cachedWorld+Offsets::World_PersistentLevel)){
         worldSource="cached-object-sweep";return cachedWorld;
     }
-    for(uintptr_t offset:{Offsets::GWorld_26670300,Offsets::GWorld_26574459,Offsets::GWorld_26419371,Offsets::GWorld_26161880,Offsets::GWorld_25991736,Offsets::GWorld_25811348,Offsets::GWorld_25630937,Offsets::GWorld_25501739,Offsets::GWorld}){
+    for(uintptr_t offset:{Offsets::GWorld_27119874,Offsets::GWorld_26670300,Offsets::GWorld_26574459,Offsets::GWorld_26419371,Offsets::GWorld_26161880,Offsets::GWorld_25991736,Offsets::GWorld_25811348,Offsets::GWorld_25630937,Offsets::GWorld_25501739,Offsets::GWorld}){
         uintptr_t world=Mem::ReadPtr(moduleBase+offset);
         if(world&&GetObjectClassName(world)=="World"&&
            Mem::ReadPtr(world+Offsets::World_PersistentLevel)){
@@ -441,8 +441,9 @@ std::string Engine::GetPlayerStorageJson(const std::string& characterGuid) const
     static const std::string nextSha="a350b998ea38955345619b7adde31aa9e29db629e9e9aa32287013957eb41901";
     static const std::string candidateSha="1b779665120e8d0df8c5d481969cdb2d1a4df52441cd5569ad2309ec62da1d26";
     static const std::string previewSha="248e13b8f37f052e3591a726c78ee6bc79c2a6df5d22825c11782cd9c950ae11";
+    static const std::string currentPreviewSha="c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679";
     static const std::string executableSha=FileSha256("/proc/self/exe");
-    if(executableSha!=expectedSha&&executableSha!=updatedSha&&executableSha!=umbralHotfixSha&&executableSha!=latestSha&&executableSha!=currentSha&&executableSha!=nextSha&&executableSha!=candidateSha&&executableSha!=previewSha)return "";
+    if(executableSha!=expectedSha&&executableSha!=updatedSha&&executableSha!=umbralHotfixSha&&executableSha!=latestSha&&executableSha!=currentSha&&executableSha!=nextSha&&executableSha!=candidateSha&&executableSha!=previewSha&&executableSha!=currentPreviewSha)return "";
     auto escape=[](const std::string& s){std::string out;for(unsigned char c:s){if(c=='"'||c=='\\'){out+='\\';out+=char(c);}else if(c>=32)out+=char(c);}return out;};
     auto cleanType=[](std::string value){
         auto exact=BuildingActorDisplayNames().find(value);if(exact!=BuildingActorDisplayNames().end())return exact->second;

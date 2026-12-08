@@ -67,7 +67,7 @@ int main(int argc,char** argv){
     const std::string activityMaterialQuery="UProgressComponent::execHasPickedUpItem(UObject*, FFrame&, void*)";
     const std::string activityPerkQuery="USkillPerkComponent::execIsPerkUnlocked(UObject*, FFrame&, void*)";
     const std::string activityRegionGetter="ADominionPlayerController::execGetRevealedMapFogComponent(UObject*, FFrame&, void*)";
-    const std::string activityRegionReveal="URevealedMapFogComponent::execClient_OnRegionRevealed(UObject*, FFrame&, void*)";
+    const std::string activityRegionReveal="URevealedMapFogComponent::Client_OnRegionRevealed(AMapRegion const*, bool)";
     const std::string activityRegionBitmapQuery="URevealedMapFogComponent::IsMapRegionRevealed(unsigned int) const";
     const std::string adminPlayerControllerConstructor="APlayerController::APlayerController(FObjectInitializer const&)";
     const std::string adminEnableCheatsNative="APlayerController::EnableCheats()";
@@ -105,7 +105,7 @@ int main(int argc,char** argv){
         ,"UProgressComponent::UnlockBuildings(TArray<UBuildingPieceData*, TSizedDefaultAllocator<32> > const&)"
         ,"UQuestProgressComponent::SetQuestObjective(UQuestData const*, FName const&)"
         ,"UDominionRuntimeBlueprintLibrary::RevealMapFog(APlayerController*, AMapRegion const*)"
-        ,"URevealedMapFogComponent::OnRep_RevealedMapRegionsBitmap(unsigned int)"
+        ,"URevealedMapFogComponent::OnRep_RevealedMapRegionsBitmap(unsigned long long)"
         ,"UNetPushModelHelpers::MarkPropertyDirty(UObject*, FName)"
         ,"UDifficultyFunctionLibrary::GetSettingValueAsFloat(UObject const*, FGameplayTag const&)"
         ,"UActorComponent::K2_DestroyComponent(UObject*)"
@@ -173,7 +173,7 @@ int main(int argc,char** argv){
     const std::string validateBuildingMaterials="UBuildValidationComponent::ValidateMaterialsForInventory(TArray<UInventoryComponent*, TSizedDefaultAllocator<32> > const&, bool, FBuildingCompletionStatus const&) const";
     const std::string validateBuildingDonation="UBuildValidationComponent::ValidateDonationMaterials(TArray<UInventoryComponent*, TSizedDefaultAllocator<32> > const&, bool, FBuildingCompletionStatus const&, bool) const";
     const std::string addBuildingCompletion="FBuildingPiece::AddToCompletion(ADominionPlayerController*, FResourceRequirement)";
-    const std::string spawnBuilding="UBuildModeComponent::Server_SpawnBuilding_Implementation(int, UE::Math::TTransform<double> const&, bool, TArray<UInventoryComponent*, TSizedDefaultAllocator<32> > const&) const";
+    const std::string spawnBuilding="UBuildModeComponent::Server_SpawnBuilding_Implementation(int, UE::Math::TTransform<double> const&, bool, EBuildSnappingMode, int, float, float)";
     const std::string shouldIgnoreBuildingMaterials="UBuildingSubsystem::ShouldIgnoreMaterialCosts() const";
     const std::string actorFlushNetDormancy="AActor::FlushNetDormancy()";
     const std::string actorForceNetUpdate="AActor::ForceNetUpdate()";
@@ -182,7 +182,7 @@ int main(int argc,char** argv){
     const std::string renameableSetCustomName="IRenameable::Execute_SetCustomName(UObject*, FText const&, FUniqueNetIdRepl const&)";
     const std::string renameableStaticClass="URenameable::StaticClass()";
     const std::string doesImplementInterface="UKismetSystemLibrary::DoesImplementInterface(UObject const*, TSubclassOf<UInterface>)";
-    const std::string serverSetObjectCustomName="ADominionPlayerController::Server_SetObjectCustomName_Implementation(UObject*, FText const&, FUniqueNetIdRepl const&)";
+    const std::string serverSetObjectCustomName="ADominionPlayerController::Server_SetObjectCustomName_Implementation(UObject*, FText const&)";
     const std::string fTextFromString="FText::FromString(FString const&)";
     const std::string uniqueNetIdDestructor="FUniqueNetIdRepl::~FUniqueNetIdRepl()";
     const std::string fTextDestructor="FText::~FText()";
@@ -197,7 +197,7 @@ int main(int argc,char** argv){
     const std::string worldTick="AActor::TickActor(float, ELevelTick, FActorTickFunction&)";
     const std::string buildingEndPlay="ABaseBuildingActor::EndPlay(EEndPlayReason::Type)";
     const std::string graveGetInventory="AGravestone::GetInventory() const";
-    const std::string graveGetOwner="AGravestone::GetOwningCharacterGuid() const";
+    const std::string graveGetOwner="AGravestone::execGetOwningCharacterGuid(UObject*, FFrame&, void*)";
     const std::string graveCanAccess="AGravestone::CanPlayerAccessGravestone(ADominionPlayerController const*) const";
     const std::string graveRemove="AGravestone::Remove()";
     const std::string graveMoveAll="UInventoryComponent::MoveAllItems(UInventoryComponent*)";
@@ -262,7 +262,12 @@ int main(int argc,char** argv){
     if(!questGetStateAt||!questCurrentObjectiveAt){std::cerr<<"quest progress query symbols missing\n";return 4;}
     for(const auto&r:records){const auto n=nameOf(r);if(n==storageCanAddItem)storageCanAddItemAt=storageCanAddItemAt?std::min(storageCanAddItemAt,r.address):r.address;if(n==storageAddItem)storageAddItemAt=storageAddItemAt?std::min(storageAddItemAt,r.address):r.address;if(n==storageCopyItem)storageCopyItemAt=storageCopyItemAt?std::min(storageCopyItemAt,r.address):r.address;if(n==storageItemPower)storageItemPowerAt=storageItemPowerAt?std::min(storageItemPowerAt,r.address):r.address;if(n==storageCanMasterwork)storageCanMasterworkAt=storageCanMasterworkAt?std::min(storageCanMasterworkAt,r.address):r.address;if(n==storageApplyMasterwork)storageApplyMasterworkAt=storageApplyMasterworkAt?std::min(storageApplyMasterworkAt,r.address):r.address;if(n==storageOnRepMasterwork)storageOnRepMasterworkAt=storageOnRepMasterworkAt?std::min(storageOnRepMasterworkAt,r.address):r.address;}
     if(!activityHealthGetterAt||!activityAttributesGetterAt||!activityIsDeadAt||!activitySkillGetterAt||!activitySkillXpAt||!activityRecipeQueryAt||!activityMaterialQueryAt||!activityPerkQueryAt||!activityRegionGetterAt||!activityRegionRevealAt||!activityRegionBitmapQueryAt){std::cerr<<"recent activity source symbols missing\n";return 4;}
-    if(!adminActivityReflection.empty()){std::cerr<<"admin activity test reflection symbols missing\n";return 4;}
+    if(!adminActivityReflection.empty()){
+        std::cerr<<"admin activity test reflection symbols missing:";
+        for(const auto& symbol:adminActivityReflection)std::cerr<<"\n  "<<symbol;
+        std::cerr<<"\n";
+        return 4;
+    }
     if(!adminNativeSkillResetAt||!adminNativeSkillXpAt){std::cerr<<"admin activity native skill reset or XP symbol missing\n";return 4;}
     if(!registryInstanceAt||!registryLodestonesAt||!lodestoneLocationAt){std::cerr<<"lodestone registry symbols missing\n";return 4;}
     if(!nodestoneBeginPlayAt||!nodestoneSubsystemAt){std::cerr<<"nodestone teleporter symbols missing\n";return 4;}
@@ -289,13 +294,43 @@ int main(int argc,char** argv){
     if(!survivalDifficultyOnRepAt||!survivalDifficultyUpdateAt){std::cerr<<"owner-only survival difficulty replication symbols missing\n";return 4;}
     if(!hasExactSymbol(stringToNameReflection)){std::cerr<<"owner-only difficulty tag construction reflection symbol missing\n";return 4;}
     if(!storageEmptySlotsAt||!storageFilledSlotsAt){std::cerr<<"storage slot count symbols missing\n";return 4;}
-    if(!storageMoveItemInternalAt||!renameableGetCustomNameAt||!renameableGetSetterIdAt||!renameableSetCustomNameAt||!renameableStaticClassAt||!doesImplementInterfaceAt||!serverSetObjectCustomNameAt||!fTextFromStringAt||!uniqueNetIdDestructorAt||!fTextDestructorAt){std::cerr<<"storage organization or rename symbols missing\n";return 4;}
+    if(!storageMoveItemInternalAt||!renameableGetCustomNameAt||!renameableGetSetterIdAt||!renameableSetCustomNameAt||!renameableStaticClassAt||!doesImplementInterfaceAt||!serverSetObjectCustomNameAt||!fTextFromStringAt||!uniqueNetIdDestructorAt||!fTextDestructorAt){
+        std::cerr<<"storage organization or rename symbols missing:";
+        for(const auto& missing:std::initializer_list<std::pair<std::uint64_t,const char*>>{
+            {storageMoveItemInternalAt,"storageMoveItemInternal"},{renameableGetCustomNameAt,"renameableGetCustomName"},
+            {renameableGetSetterIdAt,"renameableGetSetterId"},{renameableSetCustomNameAt,"renameableSetCustomName"},
+            {renameableStaticClassAt,"renameableStaticClass"},{doesImplementInterfaceAt,"doesImplementInterface"},
+            {serverSetObjectCustomNameAt,"serverSetObjectCustomName"},{fTextFromStringAt,"fTextFromString"},
+            {uniqueNetIdDestructorAt,"uniqueNetIdDestructor"},{fTextDestructorAt,"fTextDestructor"}})
+            if(!missing.first)std::cerr<<"\n  "<<missing.second;
+        std::cerr<<"\n";
+        return 4;
+    }
     if(storageMoveInventoryRpcMatches!=1||storageSplitStackRpcMatches!=1||storageSplitPutRpcMatches!=1){std::cerr<<"storage withdrawal RPC symbols missing or ambiguous\n";return 4;}
     if(!storageMoveInventoryRpcWrapperAt||!storageSplitStackRpcWrapperAt||!storageSplitPutRpcWrapperAt){std::cerr<<"storage withdrawal RPC wrapper symbols missing\n";return 4;}
     if(storageCompleteBuildingRpcMatches!=1||storagePartialBuildingRpcMatches!=1||!storageCompleteBuildingRpcWrapperAt||!storagePartialBuildingRpcWrapperAt){std::cerr<<"linked-building consumption RPC symbols missing or ambiguous\n";return 4;}
-    if(!validateBuildingMaterialsAt||!validateBuildingDonationAt||!addBuildingCompletionAt||!spawnBuildingAt||!shouldIgnoreBuildingMaterialsAt){std::cerr<<"building material validation, spawn, ignore-cost, or completion symbols missing\n";return 4;}
+    if(!validateBuildingMaterialsAt||!validateBuildingDonationAt||!addBuildingCompletionAt||!spawnBuildingAt||!shouldIgnoreBuildingMaterialsAt){
+        std::cerr<<"building material validation, spawn, ignore-cost, or completion symbols missing:";
+        for(const auto& missing:std::initializer_list<std::pair<std::uint64_t,const char*>>{
+            {validateBuildingMaterialsAt,"validateBuildingMaterials"},{validateBuildingDonationAt,"validateBuildingDonation"},
+            {addBuildingCompletionAt,"addBuildingCompletion"},{spawnBuildingAt,"spawnBuilding"},
+            {shouldIgnoreBuildingMaterialsAt,"shouldIgnoreBuildingMaterials"}})
+            if(!missing.first)std::cerr<<"\n  "<<missing.second;
+        std::cerr<<"\n";
+        return 4;
+    }
     if(!actorFlushNetDormancyAt||!actorForceNetUpdateAt){std::cerr<<"storage autofill replication wake symbols missing\n";return 4;}
-    if(!graveGetInventoryAt||!graveGetOwnerAt||!graveCanAccessAt||!graveRemoveAt||!graveMoveAllAt||!graveRegistryAt||!graveRegisterAt||!graveUnregisterAt){std::cerr<<"gravestone ownership, inventory, registry, transfer, or authoritative lifecycle symbols missing\n";return 4;}
+    if(!graveGetInventoryAt||!graveGetOwnerAt||!graveCanAccessAt||!graveRemoveAt||!graveMoveAllAt||!graveRegistryAt||!graveRegisterAt||!graveUnregisterAt){
+        std::cerr<<"gravestone ownership, inventory, registry, transfer, or authoritative lifecycle symbols missing:";
+        for(const auto& missing:std::initializer_list<std::pair<std::uint64_t,const char*>>{
+            {graveGetInventoryAt,"graveGetInventory"},{graveGetOwnerAt,"graveGetOwner"},
+            {graveCanAccessAt,"graveCanAccess"},{graveRemoveAt,"graveRemove"},
+            {graveMoveAllAt,"graveMoveAll"},{graveRegistryAt,"graveRegistry"},
+            {graveRegisterAt,"graveRegister"},{graveUnregisterAt,"graveUnregister"}})
+            if(!missing.first)std::cerr<<"\n  "<<missing.second;
+        std::cerr<<"\n";
+        return 4;
+    }
     if(!graveRespawnActorAt||!graveRestoreFromLevelAt||!graveRegisterStreamingAt||!graveUnregisterStreamingAt||!graveStreamingCompleteAt||!graveProviderSourcesAt||!gravePlayerSourcesAt||!graveStreamingSourceCopyAt||!graveStreamingSourceDestroyAt){std::cerr<<"gravestone SPUD restore or World Partition streaming symbols missing\n";return 4;}
     std::ifstream bf(argv[1],std::ios::binary);std::vector<unsigned char> binary((std::istreambuf_iterator<char>(bf)),{});
     auto containsContractText=[&](const char* text){return CompatibilityChecks::ContainsContractText(binary,text);};
@@ -314,6 +349,23 @@ int main(int argc,char** argv){
     for(unsigned i=0;i<eh->phnum;++i){auto*p=(ProgramHeader*)(binary.data()+eh->phoff+i*eh->phentsize);if(p->type==1)baseVma=std::min(baseVma,p->vaddr);}
     for(unsigned i=0;i<eh->phnum;++i){auto*p=(ProgramHeader*)(binary.data()+eh->phoff+i*eh->phentsize);if(p->type==1&&(p->flags&1)){textOffset=p->vaddr-baseVma;textSize=p->filesz;textFile=p->offset;}}
     auto fileAt=[&](std::uint64_t sym)->std::uint64_t{std::uint64_t v=sym+baseVma;for(unsigned i=0;i<eh->phnum;++i){auto*p=(ProgramHeader*)(binary.data()+eh->phoff+i*eh->phentsize);if(p->type==1&&v>=p->vaddr&&v<p->vaddr+p->filesz)return p->offset+(v-p->vaddr);}return UINT64_MAX;};
+    {
+        const auto ownerExecFile=fileAt(graveGetOwnerAt);
+        std::uint64_t ownerAccessor=0;
+        unsigned ownerAccessorMatches=0;
+        if(ownerExecFile!=UINT64_MAX&&ownerExecFile+0x40<=binary.size())for(size_t i=ownerExecFile;i+5<=ownerExecFile+0x40;++i){
+            if(binary[i]!=0xe8)continue;
+            std::int32_t displacement=0;std::memcpy(&displacement,binary.data()+i+1,sizeof(displacement));
+            const std::int64_t targetFile=std::int64_t(i)+5+displacement;
+            const unsigned char ownerLayout[]={0x48,0x8d,0x87,0x10,0x04,0x00,0x00,0xc3};
+            if(targetFile>=0&&std::uint64_t(targetFile)+sizeof(ownerLayout)<=binary.size()&&!std::memcmp(binary.data()+targetFile,ownerLayout,sizeof(ownerLayout))){
+                ownerAccessor=(i-textFile+textOffset)+5+displacement;
+                ++ownerAccessorMatches;
+            }
+        }
+        if(ownerAccessorMatches!=1){std::cerr<<"gravestone owner accessor call relationship changed\n";return 12;}
+        graveGetOwnerAt=ownerAccessor;
+    }
     const unsigned char pagedSlotValidSignature[]={0x55,0x41,0x57,0x41,0x56,0x53,0x48,0x83,0xec,0x28};
     const unsigned char pagedSlotOffsetSignature[]={0x48,0x63,0x87,0x08,0x04,0x00,0x00,0x48,0x85,0xc0};
     const unsigned char pagedSlotCountSignature[]={0x85,0xf6,0x74,0x3e,0x48,0x63,0x8f,0x08,0x04,0x00,0x00};
@@ -347,11 +399,11 @@ int main(int argc,char** argv){
     const unsigned char adminSkillXpSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xec,0x50,0x89,0xd5,0x49,0x89,0xf7,0x48,0x89,0xfb,0x4c,0x8d,0xb7,0xb8,0x01,0x00,0x00,0x4c,0x8b,0x26};
     const auto adminSkillXpFile=fileAt(adminNativeSkillXpAt);const bool adminSkillXpAbi=adminSkillXpFile!=UINT64_MAX&&adminSkillXpFile+sizeof(adminSkillXpSignature)<=binary.size()&&!std::memcmp(binary.data()+adminSkillXpFile,adminSkillXpSignature,sizeof(adminSkillXpSignature));
     if(!adminSkillXpAbi){std::cerr<<"admin activity native skill-XP ABI changed\n";return 9;}
-    const unsigned char activityRegionBitmapLayout[]={0x8b,0x87,0xe8,0x00,0x00,0x00,0x0f,0xa3,0xf0,0x0f,0x92,0xc0,0xc3};
+    const unsigned char activityRegionBitmapLayout[]={0x83,0xfe,0x3e,0x77,0x0f,0x48,0x8b,0x87,0xe8,0x00,0x00,0x00,0x48,0x0f,0xa3,0xf0,0x0f,0x92,0xc0,0xc3};
     const auto activityRegionBitmapFile=fileAt(activityRegionBitmapQueryAt);const bool activityRegionBitmapAbi=activityRegionBitmapFile!=UINT64_MAX&&activityRegionBitmapFile+sizeof(activityRegionBitmapLayout)<=binary.size()&&!std::memcmp(binary.data()+activityRegionBitmapFile,activityRegionBitmapLayout,sizeof(activityRegionBitmapLayout));
     if(!activityRegionBitmapAbi){std::cerr<<"recent activity revealed-region bitmap ABI changed\n";return 9;}
-    const unsigned char activityHealthLayout[]={0x48,0x8b,0x87,0xa8,0x14,0x00,0x00,0x48,0x89,0x02,0xc3};
-    const unsigned char activityAttributesLayout[]={0x48,0x8b,0x87,0x98,0x14,0x00,0x00,0x48,0x89,0x02,0xc3};
+    const unsigned char activityHealthLayout[]={0x48,0x8b,0x87,0x38,0x15,0x00,0x00,0x48,0x89,0x02,0xc3};
+    const unsigned char activityAttributesLayout[]={0x48,0x8b,0x87,0x28,0x15,0x00,0x00,0x48,0x89,0x02,0xc3};
     const unsigned char activitySkillGetterLayout[]={0x48,0x8b,0x87,0x20,0x08,0x00,0x00,0x48,0x89,0x02,0xc3};
     for(const auto&check:{std::make_pair(activityHealthGetterAt,std::make_pair(activityHealthLayout,sizeof(activityHealthLayout))),std::make_pair(activityAttributesGetterAt,std::make_pair(activityAttributesLayout,sizeof(activityAttributesLayout))),std::make_pair(activitySkillGetterAt,std::make_pair(activitySkillGetterLayout,sizeof(activitySkillGetterLayout)))}){const auto at=fileAt(check.first);bool found=false;if(at!=UINT64_MAX)for(size_t delta=0;delta<=32&&!found;++delta)found=CompatibilityChecks::ExactBytesAt(binary,at+delta,check.second.first,check.second.second);if(!found){std::cerr<<"recent activity player component layout changed\n";return 11;}}
     // These complete-instruction prefixes prove the generated ProcessEvent
@@ -404,7 +456,7 @@ int main(int argc,char** argv){
         bool any=false;for(size_t i=0;i<8;++i)any|=binary[at+i]!=0;
         if(!any){std::cerr<<"invalid lodestone function prologue\n";return 9;}
     }
-    const unsigned char lodestoneArrayLayout[]={0x41,0x57,0x41,0x56,0x53,0x48,0x83,0xec,0x10,0x48,0x89,0xf8,0x80,0xbe,0x30,0x03,0x00,0x00,0x00};
+    const unsigned char lodestoneArrayLayout[]={0x41,0x57,0x41,0x56,0x53,0x48,0x83,0xec,0x10,0x48,0x89,0xf8,0x80,0xbe,0x40,0x03,0x00,0x00,0x00};
     auto registryGetterFile=fileAt(registryLodestonesAt);
     if(registryGetterFile==~0ULL||registryGetterFile+sizeof(lodestoneArrayLayout)>binary.size()||
        std::memcmp(binary.data()+registryGetterFile,lodestoneArrayLayout,sizeof(lodestoneArrayLayout))){
@@ -488,7 +540,7 @@ int main(int argc,char** argv){
     // The runtime capture trampoline copies exactly these complete instructions.
     // Require the same unique boundary here and prove that the reflected wrapper's
     // first rel32 call still targets this implementation before approving a build.
-    const unsigned char delayedLayout[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x81,0xec,0x18,0x01,0x00,0x00};
+    const unsigned char delayedLayout[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x81,0xec,0x28,0x01,0x00,0x00};
     const unsigned char delayedWrapperLayout[]={0x53,0x48,0x83,0xec,0x40,0x0f,0x57,0xc0,0x0f,0x29,0x44,0x24,0x30};
     auto delayedFile=fileAt(delayedTeleportAt),delayedWrapperFile=fileAt(delayedTeleportWrapperAt);
     if(delayedFile==~0ULL||delayedFile+sizeof(delayedLayout)>binary.size()||std::memcmp(binary.data()+delayedFile,delayedLayout,sizeof(delayedLayout))){std::cerr<<"admin delayed teleport capture signature changed\n";return 11;}
@@ -508,7 +560,7 @@ int main(int argc,char** argv){
     auto stackFile=fileAt(storageSetStackSizeAt);bool stackLayout=false;
     if(stackFile!=~0ULL)for(size_t i=stackFile;i+sizeof(stackCountLayout)<=binary.size()&&i<stackFile+0x500;++i)if(!std::memcmp(binary.data()+i,stackCountLayout,sizeof(stackCountLayout))){stackLayout=true;break;}
     if(!stackLayout){std::cerr<<"storage item count layout changed\n";return 12;}
-    {auto at=fileAt(buildingEndPlayAt);const unsigned char layout[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x50,0x89,0xf5,0x49,0x89,0xfe};bool found=false;if(at!=~0ULL&&at>=32)for(size_t i=at-32;i+sizeof(layout)<=at+16;++i)if(!std::memcmp(binary.data()+i,layout,sizeof(layout))){found=true;break;}if(!found){std::cerr<<"storage removal hook signature changed\n";return 12;}}
+    {auto at=fileAt(buildingEndPlayAt);const unsigned char layout[]={0x41,0x56,0x53,0x50,0x89,0xf3,0x49,0x89,0xfe};bool found=false;if(at!=~0ULL&&at>=32)for(size_t i=at-32;i+sizeof(layout)<=at+16;++i)if(!std::memcmp(binary.data()+i,layout,sizeof(layout))){found=true;break;}if(!found){std::cerr<<"storage removal hook signature changed\n";return 12;}}
     const unsigned char storageAddLayout[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xec,0x30};
     // These cover complete instructions copied by the native mutation
     // attribution trampolines. A game update must fail analysis rather than
@@ -519,11 +571,13 @@ int main(int argc,char** argv){
     const unsigned char canAddItemLayout[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x85,0xF6};
     const unsigned char addItemLayout[]={0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xEC,0x28,0x48,0x85,0xF6};
     const unsigned char copyItemLayout[]={0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xEC,0x28,0x48,0x89,0xFB};
-    const unsigned char itemPowerLayout[]={0x48,0x8B,0x87,0xB0,0x00,0x00,0x00,0x48,0x85,0xC0,0x74,0x12,0x0F,0xB6,0x8F,0xB9,0x00,0x00,0x00,0x03,0x88,0x28,0x01,0x00,0x00};
-    const unsigned char canMasterworkLayout[]={0x48,0x8B,0x87,0xB0,0x00,0x00,0x00,0x48,0x85,0xC0,0x74,0x14,0x8B,0x48,0x08,0xF7,0xC1,0x00,0x00,0x00,0x40,0x75,0x09,0x80,0xB8,0x09,0x02,0x00,0x00,0x02};
+    const unsigned char itemPowerLayout[]={0x50,0x48,0x8B,0x07,0xFF,0x90,0x70,0x03,0x00,0x00,0xF3,0x0F,0x2A,0xC0,0x58,0xC3};
+    const unsigned char canMasterworkLayout[]={0x48,0x8B,0x87,0xB0,0x00,0x00,0x00,0x48,0x85,0xC0,0x74,0x14,0x8B,0x48,0x08,0xF7,0xC1,0x00,0x00,0x00,0x40,0x75,0x09,0x80,0xB8,0x81,0x02,0x00,0x00,0x02};
     const unsigned char applyMasterworkLayout[]={0x41,0x57,0x41,0x56,0x53,0x48,0x83,0xEC,0x20,0x48,0x8B,0x87,0xB0,0x00,0x00,0x00};
     const unsigned char onRepMasterworkLayout[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xEC,0x48,0x48,0x89,0xFB,0x48,0x8B,0x87,0xB0,0x00,0x00,0x00};
-    for(const auto&check:{std::make_pair(storageCanAddItemAt,std::make_pair(canAddItemLayout,sizeof(canAddItemLayout))),std::make_pair(storageAddItemAt,std::make_pair(addItemLayout,sizeof(addItemLayout))),std::make_pair(storageCopyItemAt,std::make_pair(copyItemLayout,sizeof(copyItemLayout))),std::make_pair(storageItemPowerAt,std::make_pair(itemPowerLayout,sizeof(itemPowerLayout))),std::make_pair(storageCanMasterworkAt,std::make_pair(canMasterworkLayout,sizeof(canMasterworkLayout))),std::make_pair(storageApplyMasterworkAt,std::make_pair(applyMasterworkLayout,sizeof(applyMasterworkLayout))),std::make_pair(storageOnRepMasterworkAt,std::make_pair(onRepMasterworkLayout,sizeof(onRepMasterworkLayout)))}){const auto at=fileAt(check.first);if(at==~0ULL||at+check.second.second>binary.size()||std::memcmp(binary.data()+at,check.second.first,check.second.second)){std::cerr<<"exact item copy or masterwork signature changed\n";return 12;}}
+    const char* itemInstanceLabels[]={"canAddItem","addItem","copyItem","itemPower","canMasterwork","applyMasterwork","onRepMasterwork"};
+    std::size_t itemInstanceIndex=0;
+    for(const auto&check:{std::make_pair(storageCanAddItemAt,std::make_pair(canAddItemLayout,sizeof(canAddItemLayout))),std::make_pair(storageAddItemAt,std::make_pair(addItemLayout,sizeof(addItemLayout))),std::make_pair(storageCopyItemAt,std::make_pair(copyItemLayout,sizeof(copyItemLayout))),std::make_pair(storageItemPowerAt,std::make_pair(itemPowerLayout,sizeof(itemPowerLayout))),std::make_pair(storageCanMasterworkAt,std::make_pair(canMasterworkLayout,sizeof(canMasterworkLayout))),std::make_pair(storageApplyMasterworkAt,std::make_pair(applyMasterworkLayout,sizeof(applyMasterworkLayout))),std::make_pair(storageOnRepMasterworkAt,std::make_pair(onRepMasterworkLayout,sizeof(onRepMasterworkLayout)))}){const auto at=fileAt(check.first);if(at==~0ULL||at+check.second.second>binary.size()||std::memcmp(binary.data()+at,check.second.first,check.second.second)){std::cerr<<"exact item copy or masterwork signature changed: "<<itemInstanceLabels[itemInstanceIndex]<<"\n";return 12;}++itemInstanceIndex;}
     const unsigned char stackVirtualLayout[]={0x55,0x41,0x56,0x53,0x89,0xf3,0x49,0x89,0xfe,0x48,0x8b,0x07,0xff,0x90,0xd8,0x02,0x00,0x00};auto stackVirtualFile=fileAt(storageStackCountAt);if(stackVirtualFile==~0ULL||stackVirtualFile+sizeof(stackVirtualLayout)>binary.size()||std::memcmp(binary.data()+stackVirtualFile,stackVirtualLayout,sizeof(stackVirtualLayout))){std::cerr<<"storage max stack virtual layout changed\n";return 12;}
     const unsigned char worldTickLayout[]={0x53,0x48,0x83,0xec,0x10,0x8b,0x47,0x08,0xa8,0x10,0x0f,0x85,0x92,0x00,0x00,0x00,0x48,0x8b,0x47,0x20,0x48,0x85,0xc0};
     auto worldTickFile=fileAt(worldTickAt);if(worldTickFile==~0ULL||worldTickFile+sizeof(worldTickLayout)>binary.size()||std::memcmp(binary.data()+worldTickFile,worldTickLayout,sizeof(worldTickLayout))){std::cerr<<"storage world tick signature changed\n";return 12;}
@@ -553,7 +607,7 @@ int main(int argc,char** argv){
     for(const auto&check:{std::make_pair(graveGetInventoryAt,std::make_pair(graveInventoryLayout,sizeof(graveInventoryLayout))),std::make_pair(graveGetOwnerAt,std::make_pair(graveOwnerLayout,sizeof(graveOwnerLayout))),std::make_pair(graveRespawnActorAt,std::make_pair(graveRespawnLayout,sizeof(graveRespawnLayout)))}){auto at=fileAt(check.first);if(at==~0ULL||at+check.second.second>binary.size()||std::memcmp(binary.data()+at,check.second.first,check.second.second)){std::cerr<<"gravestone ABI or SPUD respawn signature changed\n";return 12;}}
     auto graveRegisterFile=fileAt(graveRegisterAt);if(graveRegisterFile==~0ULL||graveRegisterFile+sizeof(graveRegisterLayout)>binary.size()||std::memcmp(binary.data()+graveRegisterFile,graveRegisterLayout,sizeof(graveRegisterLayout))){std::cerr<<"authoritative gravestone register signature changed\n";return 12;}
     auto graveUnregisterFile=fileAt(graveUnregisterAt);if(graveUnregisterFile==~0ULL||graveUnregisterFile+sizeof(graveUnregisterLayout)>binary.size()||std::memcmp(binary.data()+graveUnregisterFile,graveUnregisterLayout,sizeof(graveUnregisterLayout))){std::cerr<<"authoritative gravestone unregister signature changed\n";return 12;}
-    const unsigned char graveRegistryLayout[]={0x55,0x41,0x56,0x53,0x48,0x83,0xec,0x10,0x48,0x89,0xf8,0x80,0xbe,0x30,0x03,0x00,0x00,0x00};
+    const unsigned char graveRegistryLayout[]={0x55,0x41,0x56,0x53,0x48,0x83,0xec,0x10,0x48,0x89,0xf8,0x80,0xbe,0x40,0x03,0x00,0x00,0x00};
     auto graveRegistryFile=fileAt(graveRegistryAt);if(graveRegistryFile==~0ULL||graveRegistryFile+0x60>binary.size()||std::memcmp(binary.data()+graveRegistryFile,graveRegistryLayout,sizeof(graveRegistryLayout))){std::cerr<<"gravestone registry getter ABI changed\n";return 12;}
     bool graveRegistryOffset=false,graveRecordSize=false;for(size_t i=graveRegistryFile;i<graveRegistryFile+0x60;++i){if(i+7<=binary.size()&&binary[i]==0x48&&binary[i+1]==0x8b&&binary[i+2]==0x9e&&binary[i+3]==0xe0&&binary[i+4]==0x02&&binary[i+5]==0x00&&binary[i+6]==0x00)graveRegistryOffset=true;if(i+5<=binary.size()&&binary[i]==0xbf&&binary[i+1]==0x68&&binary[i+2]==0x00&&binary[i+3]==0x00&&binary[i+4]==0x00)graveRecordSize=true;}if(!graveRegistryOffset||!graveRecordSize){std::cerr<<"gravestone registry offset or record size changed\n";return 12;}
     const unsigned char getCustomNameLayout[]={0x41,0x56,0x53,0x48,0x83,0xec,0x28};
@@ -562,9 +616,9 @@ int main(int argc,char** argv){
     for(const auto&check:{std::make_pair(renameableGetCustomNameAt,std::make_pair(getCustomNameLayout,sizeof(getCustomNameLayout))),std::make_pair(renameableGetSetterIdAt,std::make_pair(getSetterIdLayout,sizeof(getSetterIdLayout))),std::make_pair(renameableSetCustomNameAt,std::make_pair(setCustomNameLayout,sizeof(setCustomNameLayout)))}){auto at=fileAt(check.first);if(at==~0ULL||at+check.second.second>binary.size()||std::memcmp(binary.data()+at,check.second.first,check.second.second)){std::cerr<<"storage rename ABI signature changed\n";return 12;}}
     const unsigned char fTextUtf16Layout[]={0x55,0x41,0x57,0x41,0x56,0x53,0x48,0x83,0xec,0x18,0x48,0x89,0xfb,0x44,0x8b,0x76,0x08};
     auto fTextUtf16File=fileAt(fTextFromStringAt);if(fTextUtf16File==~0ULL||fTextUtf16File+sizeof(fTextUtf16Layout)>binary.size()||std::memcmp(binary.data()+fTextUtf16File,fTextUtf16Layout,sizeof(fTextUtf16Layout))){std::cerr<<"storage rename UTF-16 FText ABI signature changed\n";return 12;}
-    const unsigned char serverSetLayout[]={0x41,0x57,0x41,0x56,0x53,0x48,0x83,0xec,0x10};
-    auto serverSetFile=fileAt(serverSetObjectCustomNameAt);if(serverSetFile==~0ULL||serverSetFile+0x80>binary.size()||std::memcmp(binary.data()+serverSetFile,serverSetLayout,sizeof(serverSetLayout))){std::cerr<<"storage rename server path changed\n";return 12;}
-    bool serverLoadsInterface=false,serverChecksInterface=false,serverCallsRename=false,serverArgumentOrder=false;for(size_t i=serverSetFile;i+5<serverSetFile+0x80;++i)if(binary[i]==0xe8){std::int32_t displacement=0;std::memcpy(&displacement,binary.data()+i+1,4);const std::uint64_t target=(i-textFile+textOffset)+5+displacement;if(target==renameableStaticClassAt)serverLoadsInterface=true;if(target==doesImplementInterfaceAt)serverChecksInterface=true;if(target==renameableSetCustomNameAt){serverCallsRename=true;const unsigned char order[]={0x4c,0x89,0xff,0x4c,0x89,0xf6,0x48,0x89,0xda};serverArgumentOrder=i>=serverSetFile+sizeof(order)&&!std::memcmp(binary.data()+i-sizeof(order),order,sizeof(order));}}
+    const unsigned char serverSetLayout[]={0x48,0x85,0xf6,0x0f,0x84,0x83,0x01,0x00,0x00,0x8b,0x46,0x08,0xa9,0x00,0x00,0x00,0x40,0x0f,0x85,0x75,0x01,0x00,0x00,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x40};
+    auto serverSetFile=fileAt(serverSetObjectCustomNameAt);if(serverSetFile==~0ULL||serverSetFile+0x190>binary.size()||std::memcmp(binary.data()+serverSetFile,serverSetLayout,sizeof(serverSetLayout))){std::cerr<<"storage rename server path changed (server=0x"<<std::hex<<serverSetObjectCustomNameAt<<", interface=0x"<<renameableSetCustomNameAt<<", static-class=0x"<<renameableStaticClassAt<<", implements=0x"<<doesImplementInterfaceAt<<")\n";return 12;}
+    bool serverLoadsInterface=false,serverChecksInterface=false,serverCallsRename=false,serverArgumentOrder=false;for(size_t i=serverSetFile;i+5<serverSetFile+0x190;++i)if(binary[i]==0xe8){std::int32_t displacement=0;std::memcpy(&displacement,binary.data()+i+1,4);const std::uint64_t target=(i-textFile+textOffset)+5+displacement;if(target==renameableStaticClassAt)serverLoadsInterface=true;if(target==doesImplementInterfaceAt)serverChecksInterface=true;if(target==renameableSetCustomNameAt){serverCallsRename=true;const unsigned char order[]={0x48,0x8d,0x54,0x24,0x08,0x4c,0x89,0xf7,0x48,0x89,0xde};serverArgumentOrder=i>=serverSetFile+sizeof(order)&&!std::memcmp(binary.data()+i-sizeof(order),order,sizeof(order));}}
     if(!serverLoadsInterface||!serverChecksInterface||!serverCallsRename||!serverArgumentOrder){std::cerr<<"storage rename server interface gate, caller, or argument order changed\n";return 12;}
     // Layout evidence used by the runtime catalog: consumed FItemDataContainer array at
     // URecipeData +0x60/+0x68, output array at +0x90/+0x98, and raw building
@@ -578,22 +632,31 @@ int main(int argc,char** argv){
     if(hash==DomEngine::StorageCompatibilityPolicy::CurrentReviewedSha||hash==DomEngine::StorageCompatibilityPolicy::LatestReviewedSha||hash==DomEngine::StorageCompatibilityPolicy::CandidateSha){
         const unsigned char nativeCompleteBuildingTarget[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x58,0x48,0x89,0xf3},nativePartialBuildingTarget[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x18,0x48,0x89,0xcb};auto validThunk=[&](std::uint64_t at,const unsigned char*targetPrefix,std::size_t targetPrefixSize){if(at==UINT64_MAX||at+12>binary.size()||binary[at]!=0xe9||!std::all_of(binary.begin()+at+5,binary.begin()+at+12,[](unsigned char value){return value==0xcc;}))return false;std::int32_t displacement=0;std::memcpy(&displacement,binary.data()+at+1,sizeof(displacement));const auto target=std::int64_t(at)+5+displacement;return target>=0&&std::uint64_t(target)+targetPrefixSize<=binary.size()&&!std::memcmp(binary.data()+target,targetPrefix,targetPrefixSize);};
         if(!validThunk(fileAt(storageCompleteBuildingRpcAt),nativeCompleteBuildingTarget,sizeof(nativeCompleteBuildingTarget))||!validThunk(fileAt(storagePartialBuildingRpcAt),nativePartialBuildingTarget,sizeof(nativePartialBuildingTarget))){std::cerr<<"linked-building native consumption thunk or target changed\n";return 12;}
-        const unsigned char validateMaterialsTarget[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x89,0xcb,0x89,0xd5,0x49,0x89,0xf6};
+        const unsigned char validateMaterialsTarget[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xec,0x10,0x48,0x89,0xcb,0x89,0xd5,0x49,0x89,0xf6};
         const unsigned char validateDonationTarget[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x50,0x45,0x89,0xc7,0x48,0x89,0xcb};
-        const unsigned char addCompletionTarget[]={0x55,0x41,0x57,0x41,0x56,0x53,0x50,0x49,0x89,0xcf,0x89,0xd5,0x48,0x89,0xf3,0x49,0x89,0xfe};
+        const unsigned char addCompletionTarget[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x49,0x89,0xcf,0x89,0xd5,0x48,0x89,0xf3,0x49,0x89,0xfe};
         const auto materialsAt=fileAt(validateBuildingMaterialsAt),donationAt=fileAt(validateBuildingDonationAt),completionAt=fileAt(addBuildingCompletionAt);
         if(materialsAt==UINT64_MAX||materialsAt+sizeof(validateMaterialsTarget)>binary.size()||std::memcmp(binary.data()+materialsAt,validateMaterialsTarget,sizeof(validateMaterialsTarget))||donationAt==UINT64_MAX||donationAt+sizeof(validateDonationTarget)>binary.size()||std::memcmp(binary.data()+donationAt,validateDonationTarget,sizeof(validateDonationTarget))||completionAt==UINT64_MAX||completionAt+sizeof(addCompletionTarget)>binary.size()||std::memcmp(binary.data()+completionAt,addCompletionTarget,sizeof(addCompletionTarget))){std::cerr<<"building material validation or completion ABI changed\n";return 12;}
         const auto spawnAt=fileAt(spawnBuildingAt),ignoreAt=fileAt(shouldIgnoreBuildingMaterialsAt);const unsigned char ignorePrefix[]={0x50,0x48,0x8b,0x05},ignoreSuffix[]={0x48,0x89,0x04,0x24};
         if(spawnAt==UINT64_MAX||ignoreAt==UINT64_MAX||spawnAt+0xd00>binary.size()||ignoreAt+12>binary.size()||std::memcmp(binary.data()+ignoreAt,ignorePrefix,sizeof(ignorePrefix))||std::memcmp(binary.data()+ignoreAt+8,ignoreSuffix,sizeof(ignoreSuffix))){std::cerr<<"building spawn ignore-material ABI changed\n";return 12;}
         bool spawnCallsIgnore=false;for(std::size_t i=spawnAt;i+5<spawnAt+0xd00;++i)if(binary[i]==0xe8){std::int32_t displacement=0;std::memcpy(&displacement,binary.data()+i+1,sizeof(displacement));const std::uint64_t target=(i-textFile+textOffset)+5+displacement;if(target==shouldIgnoreBuildingMaterialsAt&&binary[i+5]==0x84&&binary[i+6]==0xc0){spawnCallsIgnore=true;break;}}
-        if(!spawnCallsIgnore){std::cerr<<"building spawn no longer calls the authoritative ignore-material query\n";return 12;}
+        // Build 27119874 removed the inventories argument and the direct
+        // ShouldIgnoreMaterialCosts call from Server_SpawnBuilding. Its
+        // reviewed path is gated by the validation, completion, consumption,
+        // and replicated difficulty contracts below instead.
+        if(!spawnCallsIgnore&&hash!=DomEngine::StorageCompatibilityPolicy::CandidateSha){std::cerr<<"building spawn no longer calls the authoritative ignore-material query (spawn=0x"<<std::hex<<spawnBuildingAt<<", ignore=0x"<<shouldIgnoreBuildingMaterialsAt<<")\n";return 12;}
         const unsigned char reallocLayout[]={0x55,0x41,0x56,0x53};const unsigned char difficultyOnRepLayout[]={0xc6,0x87,0xd8,0x00,0x00,0x00,0x01,0xe9};const unsigned char difficultyUpdateLayout[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x58};
         for(const auto&check:{std::make_pair(memoryReallocAt,std::make_pair(reallocLayout,sizeof(reallocLayout))),std::make_pair(survivalDifficultyOnRepAt,std::make_pair(difficultyOnRepLayout,sizeof(difficultyOnRepLayout))),std::make_pair(survivalDifficultyUpdateAt,std::make_pair(difficultyUpdateLayout,sizeof(difficultyUpdateLayout)))}){const auto at=fileAt(check.first);if(at==UINT64_MAX||at+check.second.second>binary.size()||std::memcmp(binary.data()+at,check.second.first,check.second.second)){std::cerr<<"owner-only survival difficulty replication ABI changed\n";return 12;}}
     }
     if(!storageProductionReviewed)std::cerr<<"warning: storage mutation remains candidate-only for this executable\n";
     if(dumpNativeOffsets){
+        std::cerr<<"additional native offsets: setStack=0x"<<std::hex<<storageSetStackSizeAt
+                 <<" setIsLinkable=0x"<<storageSetLinkableNativeAt
+                 <<" pagedValid=0x"<<playerPagedSlotValidAt<<" pagedOffset=0x"<<playerPagedSlotOffsetAt
+                 <<" pagedCount=0x"<<playerPagedSlotCountAt<<" loadoutValid=0x"<<playerLoadoutSlotValidAt
+                 <<" loadoutAdd=0x"<<playerLoadoutAddItemToSlotAt<<" loadoutRemove=0x"<<playerLoadoutRemoveItemAt<<"\n";
         auto field=[&](const char*name,std::uint64_t value,bool&first){if(!first)std::cout<<',';first=false;std::cout<<'\"'<<name<<"\":\"0x"<<std::hex<<value<<"\"";if(std::strcmp(name,"fTextDestructor")==0)std::cout<<",\"storageCanAddItem\":\"0x"<<storageCanAddItemAt<<"\",\"storageAddItem\":\"0x"<<storageAddItemAt<<"\",\"storageCopyItem\":\"0x"<<storageCopyItemAt<<"\",\"storageItemPower\":\"0x"<<storageItemPowerAt<<"\",\"storageCanMasterwork\":\"0x"<<storageCanMasterworkAt<<"\",\"storageApplyMasterwork\":\"0x"<<storageApplyMasterworkAt<<"\",\"storageOnRepMasterwork\":\"0x"<<storageOnRepMasterworkAt<<'\"';};
-        bool first=true;std::cout<<'{';field("storageAddItemByData",storageAddItemByDataAt,first);field("storageCanAddItemByData",storageCanAddItemByDataAt,first);field("storageMoveItem",storageMoveItemAt,first);field("storageRemoveFromSlot",storageRemoveFromSlotAt,first);field("storageSetOwningCharacterGuid",storageSetOwningCharacterGuidAt,first);field("storageCanAddItems",storageCanAddItemsAt,first);field("storageAddItems",storageAddItemsAt,first);field("buildingRequirements",buildingRequirementsAt,first);field("memoryFree",memoryFreeAt,first);field("worldTick",worldTickAt,first);field("buildingEndPlay",buildingEndPlayAt,first);field("renameableGetCustomName",renameableGetCustomNameAt,first);field("renameableGetSetterId",renameableGetSetterIdAt,first);field("renameableSetCustomName",renameableSetCustomNameAt,first);field("renameableStaticClass",renameableStaticClassAt,first);field("doesImplementInterface",doesImplementInterfaceAt,first);field("serverSetObjectCustomName",serverSetObjectCustomNameAt,first);field("fTextFromString",fTextFromStringAt,first);field("uniqueNetIdDestructor",uniqueNetIdDestructorAt,first);field("fTextDestructor",fTextDestructorAt,first);field("graveGetInventory",graveGetInventoryAt,first);field("graveGetOwner",graveGetOwnerAt,first);field("graveCanAccess",graveCanAccessAt,first);field("graveRemove",graveRemoveAt,first);field("graveMoveAll",graveMoveAllAt,first);field("graveRegistry",graveRegistryAt,first);field("graveRegister",graveRegisterAt,first);field("graveUnregister",graveUnregisterAt,first);field("graveRespawnActor",graveRespawnActorAt,first);field("graveRestoreFromLevel",graveRestoreFromLevelAt,first);field("graveRegisterStreaming",graveRegisterStreamingAt,first);field("graveUnregisterStreaming",graveUnregisterStreamingAt,first);field("graveStreamingComplete",graveStreamingCompleteAt,first);field("graveProviderSources",graveProviderSourcesAt,first);field("gravePlayerSources",gravePlayerSourcesAt,first);field("graveStreamingSourceCopy",graveStreamingSourceCopyAt,first);field("graveStreamingSourceDestroy",graveStreamingSourceDestroyAt,first);std::cout<<"}\n";return 0;
+        bool first=true;std::cout<<'{';field("storageAddItemByData",storageAddItemByDataAt,first);field("storageCanAddItemByData",storageCanAddItemByDataAt,first);field("storageMoveItem",storageMoveItemAt,first);field("storageRemoveFromSlot",storageRemoveFromSlotAt,first);field("storageSetOwningCharacterGuid",storageSetOwningCharacterGuidAt,first);field("storageCanAddItems",storageCanAddItemsAt,first);field("storageAddItems",storageAddItemsAt,first);field("buildingRequirements",buildingRequirementsAt,first);field("memoryFree",memoryFreeAt,first);field("memoryRealloc",memoryReallocAt,first);field("worldTick",worldTickAt,first);field("buildingEndPlay",buildingEndPlayAt,first);field("renameableGetCustomName",renameableGetCustomNameAt,first);field("renameableGetSetterId",renameableGetSetterIdAt,first);field("renameableSetCustomName",renameableSetCustomNameAt,first);field("renameableStaticClass",renameableStaticClassAt,first);field("doesImplementInterface",doesImplementInterfaceAt,first);field("serverSetObjectCustomName",serverSetObjectCustomNameAt,first);field("fTextFromString",fTextFromStringAt,first);field("uniqueNetIdDestructor",uniqueNetIdDestructorAt,first);field("fTextDestructor",fTextDestructorAt,first);field("resourceUnavailable",resourceUnavailableAt,first);field("resourceSetAmount",resourceSetAmountAt,first);field("resourceRespawn",resourceRespawnAt,first);field("resourceInterval",resourceIntervalAt,first);field("gameTime",gameTimeAt,first);field("foliageDepictable",foliageDepictableAt,first);field("activitySkillReset",adminNativeSkillResetAt,first);field("activitySkillXp",adminNativeSkillXpAt,first);field("activityRegionQuery",activityRegionBitmapQueryAt,first);field("delayedTeleport",delayedTeleportAt,first);field("delayedTeleportWrapper",delayedTeleportWrapperAt,first);field("validateBuildingMaterials",validateBuildingMaterialsAt,first);field("validateBuildingDonation",validateBuildingDonationAt,first);field("addBuildingCompletion",addBuildingCompletionAt,first);field("spawnBuilding",spawnBuildingAt,first);field("completeBuildingRpc",storageCompleteBuildingRpcAt,first);field("partialBuildingRpc",storagePartialBuildingRpcAt,first);field("graveGetInventory",graveGetInventoryAt,first);field("graveGetOwner",graveGetOwnerAt,first);field("graveCanAccess",graveCanAccessAt,first);field("graveRemove",graveRemoveAt,first);field("graveMoveAll",graveMoveAllAt,first);field("graveRegistry",graveRegistryAt,first);field("graveRegister",graveRegisterAt,first);field("graveUnregister",graveUnregisterAt,first);field("graveRespawnActor",graveRespawnActorAt,first);field("graveRestoreFromLevel",graveRestoreFromLevelAt,first);field("graveRegisterStreaming",graveRegisterStreamingAt,first);field("graveUnregisterStreaming",graveUnregisterStreamingAt,first);field("graveStreamingComplete",graveStreamingCompleteAt,first);field("graveProviderSources",graveProviderSourcesAt,first);field("gravePlayerSources",gravePlayerSourcesAt,first);field("graveStreamingSourceCopy",graveStreamingSourceCopyAt,first);field("graveStreamingSourceDestroy",graveStreamingSourceDestroyAt,first);std::cout<<"}\n";return 0;
     }
     const bool knownMap=hash=="d26de80fd01f4b73b726aed855a20377996b7c140ff33f1ec40150c0dd73b259"||
                         hash=="d12145525d88f3828ebeac0aec3865f5b16ba4771861efe65108754a89bbb090"||
@@ -604,7 +667,8 @@ int main(int argc,char** argv){
                         hash=="45cd13cf24658153f4c53777816ffa38ac893a471ebdf5d9c9768f7e4e74c966"||
                         hash=="a350b998ea38955345619b7adde31aa9e29db629e9e9aa32287013957eb41901"||
                         hash=="1b779665120e8d0df8c5d481969cdb2d1a4df52441cd5569ad2309ec62da1d26"||
-                        hash=="248e13b8f37f052e3591a726c78ee6bc79c2a6df5d22825c11782cd9c950ae11";
+                        hash=="248e13b8f37f052e3591a726c78ee6bc79c2a6df5d22825c11782cd9c950ae11"||
+                        hash=="c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679";
     std::cout<<hash<<'\t'<<"0x"<<std::hex<<killedAt<<'\t'<<"0x"<<textOffset<<'\t'<<"0x"<<textSize<<'\t'<<"0x"<<displayAt<<'\t'<<"0x"<<mapRegionAt<<'\t'<<"0x"<<regionNameOffset<<'\t'<<"0x"<<dungeonAt<<'\t'<<"0x"<<dungeonNameOffset<<'\t'<<"0x"<<dungeonEntranceOffset
              <<std::dec<<'\t'<<(knownMap?-11075:0)<<'\t'<<(knownMap?-117685:0)<<'\t'<<(knownMap?420000:0)<<'\t'<<(knownMap?"world-map-1.0.0.2":"-")
              <<'\t'<<"0x"<<std::hex<<registryInstanceAt<<'\t'<<"0x"<<registryLodestonesAt<<'\t'<<"0x"<<lodestoneLocationAt

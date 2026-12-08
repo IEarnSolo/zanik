@@ -330,7 +330,37 @@ class AssetExtractor:
         missing = [str(path) for path in paths.values() if not path.is_file()]
         if missing:
             raise RuntimeError("Cannot validate resumable extraction; required file is missing: " + ", ".join(missing))
-        return {name: self._file_sha256(path) for name, path in paths.items()}
+        fingerprints = {name: self._file_sha256(path) for name, path in paths.items()}
+        fingerprints["gameContentSha256"] = self._game_content_inventory_sha256(game_root)
+        return fingerprints
+
+    @staticmethod
+    def _game_content_inventory_sha256(game_root: Path) -> str:
+        roots = (game_root / "RSDragonwilds/Content/Paks", game_root / "Content/Paks")
+        files = sorted({path for root in roots if root.is_dir() for path in root.iterdir()
+                        if path.is_file() and path.suffix.casefold() in {".pak", ".ucas", ".utoc"}},
+                       key=lambda path: path.name)
+        if not files:
+            raise RuntimeError("Cannot validate resumable extraction; Dragonwilds content containers are missing")
+        value = hashlib.sha256()
+        for path in files:
+            value.update(f"{path.name}\t{path.stat().st_size}\n".encode("utf-8"))
+        return value.hexdigest()
+
+    @staticmethod
+    def _manifest_content_inventory_sha256(records: object) -> str:
+        if not isinstance(records, list) or not records:
+            return ""
+        normalized = []
+        for record in records:
+            if not isinstance(record, dict) or not isinstance(record.get("name"), str) \
+                    or not isinstance(record.get("size"), int):
+                return ""
+            normalized.append((record["name"], record["size"]))
+        value = hashlib.sha256()
+        for name, size in sorted(normalized):
+            value.update(f"{name}\t{size}\n".encode("utf-8"))
+        return value.hexdigest()
 
     def resume_compatibility(self, work_root: Path, game_root: Path) -> dict | None:
         status = self.resumable(work_root)
@@ -352,8 +382,11 @@ class AssetExtractor:
             with zipfile.ZipFile(bundle) as archive:
                 manifest = json.loads(archive.read("asset-manifest.json"))
             source = manifest.get("sourceExecutable") or {}
-            current = executable_sha256 or self.current_fingerprints(game_root)["gameExecutableSha256"]
-            if source.get("sha256") != current:
+            fingerprints = self.current_fingerprints(game_root)
+            current = executable_sha256 or fingerprints["gameExecutableSha256"]
+            if (source.get("sha256") != current
+                    or self._manifest_content_inventory_sha256(manifest.get("sourceContainers"))
+                    != fingerprints["gameContentSha256"]):
                 return False
             if contract and (manifest.get("extractionRecipeVersion") != contract.get("extractionRecipeVersion")
                              or manifest.get("compatibilityProfile", {}).get("version") !=
@@ -370,7 +403,8 @@ class AssetExtractor:
         items = self.cache.list(game_root_id(game_root))
         if not items:
             return []
-        executable_sha256 = self.current_fingerprints(game_root)["gameExecutableSha256"]
+        fingerprints = self.current_fingerprints(game_root)
+        executable_sha256 = fingerprints["gameExecutableSha256"]
         return [item for item in items
                 if self.bundle_compatible_with_game(item.path, game_root,
                                                     executable_sha256, contract)]
@@ -383,6 +417,7 @@ class AssetExtractor:
             fingerprints = state.get("fingerprints", {})
             recipe_sha = state.get("recipeSha256") or fingerprints.get("recipeSha256")
             executable_sha = fingerprints.get("gameExecutableSha256")
+            content_sha = fingerprints.get("gameContentSha256")
             for item in self.cache.list(game_root_id(game_root)):
                 with zipfile.ZipFile(item.path) as archive:
                     manifest = json.loads(archive.read("asset-manifest.json"))
@@ -390,7 +425,8 @@ class AssetExtractor:
                 if (manifest.get("schemaVersion") == 2 and manifest.get("compatibility") == "compatible"
                         and manifest.get("extractionStage") == "validated-and-packaged"
                         and manifest.get("extractionRecipeSha256") == recipe_sha
-                        and source.get("sha256") == executable_sha):
+                        and source.get("sha256") == executable_sha
+                        and self._manifest_content_inventory_sha256(manifest.get("sourceContainers")) == content_sha):
                     return item.path
         except (OSError, KeyError, ValueError, zipfile.BadZipFile, json.JSONDecodeError):
             return None

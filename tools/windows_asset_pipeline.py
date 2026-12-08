@@ -23,7 +23,7 @@ except ModuleNotFoundError:  # Imported as tools.* by repository tests.
     from tools.asset_filesystem import extended_path, read_json as read_json_file
 
 
-RECIPE_VERSION = 21
+RECIPE_VERSION = 24
 GAME_EXE = Path("RSDragonwilds/Binaries/Win64/RSDragonwilds-Win64-Shipping.exe")
 EXPORT_CHECKPOINT = "export-checkpoint.json"
 INCREMENTAL_STATE = "incremental-state.json"
@@ -66,6 +66,9 @@ REVIEWED_LEGACY_GENERATION_RECIPES = {
     "1cafd1cc6fd564e339aeb63c32f42fea740e12b556a303ab8bdb7b75747bcb83",  # recipe 19
     "9f349ec06fc1a7be4c074e6eac23d8c1a97e024d2884686b318f3b5a3eeaee13",  # recipe 20
     "4be9d1e30537aca243a87103d05663262c1b7ce14ae203c16a82ef7fc931eafb",  # recipe 21
+    "f73f60d29bd033fb05b9ac9a3e2f45b9c32edbbb9a5c1c95fa0874f8dc867f43",  # recipe 22
+    "b55a04d10a7c52ac4213b378b48011d23db0d6187e20d5028c64e3c88ceb3d1c",  # recipe 23
+    "ecb254cb599b88691de4478e45d83800a73ec09cb6a4d8f89f66cb107adb917b",  # recipe 24
 }
 RETIRED_FRAGMENT_CRYSTAL_TARGET = \
     "package:RSDragonwilds/Content/Art/UI/NavIcons/T_DR_Icon_Compass_FragmentCrystal"

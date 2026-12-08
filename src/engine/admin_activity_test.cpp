@@ -50,6 +50,9 @@ std::atomic<int> compatibility{0},cheatCompatibility{0},persistenceCompatibility
 std::atomic<int> regionReplicationCompatibility{0};
 std::atomic<int> regionPropertyDirtyCompatibility{0};
 std::atomic<std::uint64_t> queued{0},completed{0},failed{0},stale{0},maximumMicros{0};
+bool UsesExpandedRegionBitmap(){static const bool expanded=FileSha256("/proc/self/exe")=="c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679";return expanded;}
+bool ReadRegionBitmap(uintptr_t address,std::uint64_t&value){if(UsesExpandedRegionBitmap())return Mem::SafeRead(address,value);std::uint32_t legacy=0;const bool ok=Mem::SafeRead(address,legacy);value=legacy;return ok;}
+bool WriteRegionBitmap(uintptr_t address,std::uint64_t value){if(UsesExpandedRegionBitmap())return Mem::SafeWrite(address,value);const auto legacy=std::uint32_t(value);return Mem::SafeWrite(address,legacy);}
 std::atomic<std::uint64_t> regionReplicationWakeCalls{0},regionReplicationWakeFailures{0};
 std::atomic<std::uint64_t> regionPropertyDirtyCalls{0},regionPropertyDirtyFailures{0};
 std::atomic<std::uint64_t> resolvedEntries{0};
@@ -204,16 +207,16 @@ bool ResetRegion(Target&t,const Entry&e,std::string&error){
     const int32_t reflected=g_Engine->FindPropertyOffset(t.regions,"RevealedMapRegionsBitmap");
     if(reflected>=0&&uintptr_t(reflected)!=Offsets::RevealedMapFog_RevealedMapRegionsBitmap){error="The reflected revealed-region bitmap conflicts with the reviewed native layout";return false;}
     const auto address=t.regions+Offsets::RevealedMapFog_RevealedMapRegionsBitmap;
-    std::uint32_t prior=0;if(!Mem::SafeRead(address,prior)){error="The authoritative revealed-region bitmap could not be read";return false;}
+    std::uint64_t prior=0;if(!ReadRegionBitmap(address,prior)){error="The authoritative revealed-region bitmap could not be read";return false;}
     using QueryFn=bool(*)(const void*,unsigned int);const auto query=reinterpret_cast<QueryFn>(nativeRegionQuery);
-    const auto mask=std::uint32_t(1)<<unsigned(e.target);
+    const auto mask=std::uint64_t(1)<<unsigned(e.target);
     if(query(reinterpret_cast<const void*>(t.regions),unsigned(e.target))!=bool(prior&mask)){error="The authoritative revealed-region bitmap failed behavioral validation";return false;}
     const auto next=prior&~mask;if(next==prior){if(MarkRegionBitmapDirty(t)&&WakeRegionReplication(t))return true;error="The revealed-region client refresh could not be queued";return false;}
-    if(!Mem::SafeWrite(address,next)){error="The game rejected the revealed-region bitmap reset";return false;}
-    auto replicate=[&](std::uint32_t previous){alignas(8) unsigned char params[16]{};std::memcpy(params+onRepPreviousOffset,&previous,sizeof(previous));return Call(t.regions,onRepRegions,params);};
-    if(!replicate(prior)){Mem::SafeWrite(address,prior);error="The game rejected the revealed-region replication update";return false;}
-    std::uint32_t readback=0;if(!Mem::SafeRead(address,readback)||readback!=next||query(reinterpret_cast<const void*>(t.regions),unsigned(e.target))){Mem::SafeWrite(address,prior);replicate(next);error="The game did not retain the revealed-region bitmap reset";return false;}
-    if(!MarkRegionBitmapDirty(t)||!WakeRegionReplication(t)){Mem::SafeWrite(address,prior);replicate(next);MarkRegionBitmapDirty(t);WakeRegionReplication(t);error="The revealed-region client refresh could not be queued";return false;}
+    if(!WriteRegionBitmap(address,next)){error="The game rejected the revealed-region bitmap reset";return false;}
+    auto replicate=[&](std::uint64_t previous){alignas(8) unsigned char params[16]{};std::memcpy(params+onRepPreviousOffset,&previous,UsesExpandedRegionBitmap()?sizeof(previous):sizeof(std::uint32_t));return Call(t.regions,onRepRegions,params);};
+    if(!replicate(prior)){WriteRegionBitmap(address,prior);error="The game rejected the revealed-region replication update";return false;}
+    std::uint64_t readback=0;if(!ReadRegionBitmap(address,readback)||readback!=next||query(reinterpret_cast<const void*>(t.regions),unsigned(e.target))){WriteRegionBitmap(address,prior);replicate(next);error="The game did not retain the revealed-region bitmap reset";return false;}
+    if(!MarkRegionBitmapDirty(t)||!WakeRegionReplication(t)){WriteRegionBitmap(address,prior);replicate(next);MarkRegionBitmapDirty(t);WakeRegionReplication(t);error="The revealed-region client refresh could not be queued";return false;}
     return true;
 }
 uintptr_t LiveDefaultObject(const char*className){
@@ -325,11 +328,12 @@ bool InitializeAdminActivityTesting(const std::string&materialCatalog,const std:
     if(!GetAdminTeleportOffsets(a,b,processOffset,c,d)||moduleBase+processOffset>=moduleEnd){compatibility=-1;return false;}
     processEvent=reinterpret_cast<ProcessEventFn>(moduleBase+processOffset);
     const unsigned char skillResetSignature[]={0x41,0x56,0x53,0x50,0x48,0x8b,0x87,0xa8,0x00,0x00,0x00,0x80,0xb8,0x70,0x01,0x00,0x00,0x03,0x75,0x67,0x48,0x63,0x87,0x90,0x01,0x00,0x00,0x48,0x85,0xc0,0x74,0x5b,0x48,0x8b,0x9f,0x88,0x01,0x00,0x00,0x48,0xc1,0xe0,0x04,0x0f,0x1f,0x44,0x00,0x00};
-    for(const uintptr_t offset:{uintptr_t(0x0A72E940),uintptr_t(0x0A72E2D0),uintptr_t(0x0A72E230)}){const auto candidate=moduleBase+offset;if(candidate<moduleBase||candidate+sizeof(skillResetSignature)>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),sizeof(skillResetSignature))||std::memcmp(reinterpret_cast<void*>(candidate),skillResetSignature,sizeof(skillResetSignature)))continue;if(nativeSkillReset){nativeSkillReset=0;break;}nativeSkillReset=candidate;}
+    for(const uintptr_t offset:{uintptr_t(0x0A88BB40),uintptr_t(0x0A72E940),uintptr_t(0x0A72E2D0),uintptr_t(0x0A72E230)}){const auto candidate=moduleBase+offset;if(candidate<moduleBase||candidate+sizeof(skillResetSignature)>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),sizeof(skillResetSignature))||std::memcmp(reinterpret_cast<void*>(candidate),skillResetSignature,sizeof(skillResetSignature)))continue;if(nativeSkillReset){nativeSkillReset=0;break;}nativeSkillReset=candidate;}
     const unsigned char skillXpSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xec,0x50,0x89,0xd5,0x49,0x89,0xf7,0x48,0x89,0xfb,0x4c,0x8d,0xb7,0xb8,0x01,0x00,0x00,0x4c,0x8b,0x26};
-    for(const uintptr_t offset:{uintptr_t(0x0A72F5F0),uintptr_t(0x0A72EF80),uintptr_t(0x0A72EEE0)}){const auto candidate=moduleBase+offset;if(candidate<moduleBase||candidate+sizeof(skillXpSignature)>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),sizeof(skillXpSignature))||std::memcmp(reinterpret_cast<void*>(candidate),skillXpSignature,sizeof(skillXpSignature)))continue;if(nativeSkillXp){nativeSkillXp=0;break;}nativeSkillXp=candidate;}
-    const unsigned char regionQuerySignature[]={0x8b,0x87,0xe8,0x00,0x00,0x00,0x0f,0xa3,0xf0,0x0f,0x92,0xc0,0xc3};
-    for(const uintptr_t offset:{uintptr_t(0x0A533090),uintptr_t(0x0A532AF0),uintptr_t(0x0A532A50)}){const auto candidate=moduleBase+offset;if(candidate<moduleBase||candidate+sizeof(regionQuerySignature)>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),sizeof(regionQuerySignature))||std::memcmp(reinterpret_cast<void*>(candidate),regionQuerySignature,sizeof(regionQuerySignature)))continue;if(nativeRegionQuery){nativeRegionQuery=0;break;}nativeRegionQuery=candidate;}
+    for(const uintptr_t offset:{uintptr_t(0x0A88C7F0),uintptr_t(0x0A72F5F0),uintptr_t(0x0A72EF80),uintptr_t(0x0A72EEE0)}){const auto candidate=moduleBase+offset;if(candidate<moduleBase||candidate+sizeof(skillXpSignature)>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),sizeof(skillXpSignature))||std::memcmp(reinterpret_cast<void*>(candidate),skillXpSignature,sizeof(skillXpSignature)))continue;if(nativeSkillXp){nativeSkillXp=0;break;}nativeSkillXp=candidate;}
+    const unsigned char legacyRegionQuerySignature[]={0x8b,0x87,0xe8,0x00,0x00,0x00,0x0f,0xa3,0xf0,0x0f,0x92,0xc0,0xc3};
+    const unsigned char expandedRegionQuerySignature[]={0x83,0xfe,0x3e,0x77,0x0f,0x48,0x8b,0x87,0xe8,0x00,0x00,0x00,0x48,0x0f,0xa3,0xf0,0x0f,0x92,0xc0,0xc3};
+    for(const uintptr_t offset:{uintptr_t(0x0A634680),uintptr_t(0x0A533090),uintptr_t(0x0A532AF0),uintptr_t(0x0A532A50)}){const auto candidate=moduleBase+offset;const bool expanded=offset==0x0A634680;const auto*signature=expanded?expandedRegionQuerySignature:legacyRegionQuerySignature;const auto signatureSize=expanded?sizeof(expandedRegionQuerySignature):sizeof(legacyRegionQuerySignature);if(candidate<moduleBase||candidate+signatureSize>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),signatureSize)||std::memcmp(reinterpret_cast<void*>(candidate),signature,signatureSize))continue;if(nativeRegionQuery){nativeRegionQuery=0;break;}nativeRegionQuery=candidate;}
     if(!LoadCatalog(materialCatalog,unlockCatalog,recipeCatalog,questCatalog)){compatibility=-2;return false;}
     enableCheats=g_Engine->FindFunction("PlayerController","EnableCheats");
     resetProgress=g_Engine->FindFunction("DominionCheatManager","domResetProgress");
@@ -417,15 +421,15 @@ std::string GetAdminActivityTestCatalogJson(const std::string&guid){
     for(const auto&s:ReadPlayerActivityDiscoveries())if(s.characterGuid==guid){for(const auto&m:s.materials)unlockedMaterials.insert(m.key);for(const auto&u:s.unlocks)(u.type=="perk"?unlockedPerks:unlockedSpells).insert(u.key);}
     std::set<std::string> unlockedRecipes;for(const auto&s:ReadPlayerRecipeSnapshots())if(s.characterGuid==guid)unlockedRecipes.insert(s.unlockedIds.begin(),s.unlockedIds.end());
     std::unordered_map<std::string,std::string> questStates;for(const auto&s:ReadPlayerQuestSnapshots())if(s.characterGuid==guid)for(const auto&q:s.quests)questStates[q.id]=q.status;
-    Target live;const bool online=LiveTarget(guid,live);std::uint32_t regionBitmap=0;bool regionStateKnown=false;
-    if(online&&nativeRegionQuery&&live.regions&&g_Engine->IsObjectLive(live.regions)&&g_Engine->IsA(live.regions,"RevealedMapFogComponent")&&Mem::SafeRead(live.regions+Offsets::RevealedMapFog_RevealedMapRegionsBitmap,regionBitmap)){
+    Target live;const bool online=LiveTarget(guid,live);std::uint64_t regionBitmap=0;bool regionStateKnown=false;
+    if(online&&nativeRegionQuery&&live.regions&&g_Engine->IsObjectLive(live.regions)&&g_Engine->IsA(live.regions,"RevealedMapFogComponent")&&ReadRegionBitmap(live.regions+Offsets::RevealedMapFog_RevealedMapRegionsBitmap,regionBitmap)){
         using QueryFn=bool(*)(const void*,unsigned int);const auto query=reinterpret_cast<QueryFn>(nativeRegionQuery);regionStateKnown=true;
-        for(unsigned bit=1;bit<=31;++bit)if(query(reinterpret_cast<const void*>(live.regions),bit)!=bool(regionBitmap&(std::uint32_t(1)<<bit))){regionStateKnown=false;break;}
+        for(unsigned bit=1;bit<=31;++bit)if(query(reinterpret_cast<const void*>(live.regions),bit)!=bool(regionBitmap&(std::uint64_t(1)<<bit))){regionStateKnown=false;break;}
     }
     std::ostringstream out;out<<"{\"online\":"<<(online?"true":"false")<<",\"compatibility\":"<<(compatibility.load()==1?"true":"false")<<",\"regionStateKnown\":"<<(regionStateKnown?"true":"false")<<",\"entries\":[";bool first=true;Lock entryLock(entryMutex);
     for(const auto&e:entries){
         if(!first)out<<',';first=false;const char*family=e.kind==Kind::Material?"material":e.kind==Kind::Perk?"perk":e.kind==Kind::Spell?"spell":(e.kind==Kind::Recipe||e.kind==Kind::Building)?"recipe":e.kind==Kind::Quest?"quest":"region";
-        const bool unlocked=e.kind==Kind::Material?unlockedMaterials.count(e.key):e.kind==Kind::Perk?unlockedPerks.count(e.key):e.kind==Kind::Spell?unlockedSpells.count(e.key):(e.kind==Kind::Recipe||e.kind==Kind::Building)?unlockedRecipes.count(e.key):e.kind==Kind::Quest?(questStates.count(e.key)&&questStates[e.key]!="not_started"):e.kind==Kind::Region&&regionStateKnown&&bool(regionBitmap&(std::uint32_t(1)<<unsigned(e.target)));
+        const bool unlocked=e.kind==Kind::Material?unlockedMaterials.count(e.key):e.kind==Kind::Perk?unlockedPerks.count(e.key):e.kind==Kind::Spell?unlockedSpells.count(e.key):(e.kind==Kind::Recipe||e.kind==Kind::Building)?unlockedRecipes.count(e.key):e.kind==Kind::Quest?(questStates.count(e.key)&&questStates[e.key]!="not_started"):e.kind==Kind::Region&&regionStateKnown&&bool(regionBitmap&(std::uint64_t(1)<<unsigned(e.target)));
         out<<"{\"family\":\""<<family<<"\",\"key\":\""<<Escape(e.key)<<"\",\"name\":\""<<Escape(e.name)<<"\",\"icon\":"<<(e.icon.empty()?"null":"\""+Escape(e.icon)+"\"")<<",\"related\":\""<<Escape(e.related)<<"\",\"target\":"<<e.target<<",\"unlocked\":"<<(unlocked?"true":"false")<<",\"resolved\":"<<(e.object?"true":"false");
         if(e.kind==Kind::Region)out<<",\"stateKnown\":"<<(regionStateKnown?"true":"false")<<",\"discovered\":"<<(unlocked?"true":"false");
         if(e.kind==Kind::Quest)out<<",\"state\":\""<<Escape(questStates[e.key])<<"\",\"progressAvailable\":"<<(e.objectives.size()>=2&&e.objectives[0].resolved&&e.objectives[1].resolved?"true":"false");out<<'}';

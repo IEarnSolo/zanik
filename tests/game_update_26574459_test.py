@@ -50,7 +50,7 @@ for offset in (
     assert offset in storage
 assert "hash==CurrentSha||hash==LatestSha" in storage
 assert "hash==LatestSha?0x0A5A3920" in storage
-assert "(hash==CurrentSha||hash==LatestSha||hash==CandidateSha)?0x07ACAF90" in storage
+assert "(hash==CurrentSha||hash==LatestSha||hash==PreviousCandidateSha)?0x07ACAF90" in storage
 assert "hash!=CurrentSha&&hash!=LatestSha&&hash!=CandidateSha" in storage
 
 graves = (root / "src" / "engine" / "admin_gravestone.cpp").read_text()
@@ -103,9 +103,9 @@ for capability in (
     assert capability in fields
 
 unlock_catalog = (root / "config" / "player-activity-unlock-catalog.tsv").read_text().splitlines()
-assert "schema=2" in unlock_catalog[0] and "count=203" in unlock_catalog[0]
+assert "schema=2" in unlock_catalog[0] and "count=234" in unlock_catalog[0]
 unlock_rows = {row.split("\t")[0]: row.split("\t") for row in unlock_catalog[1:]}
-assert len(unlock_rows) == 203
+assert len(unlock_rows) == 234
 assert unlock_rows["PerkV2_Agility_GreaterBreakfall"][1:5] == [
     "perk", "PerkV2_Agility_GreaterBreakfall", "Greater Breakfall",
     "/assets/spells-and-perks/PerkV2_Agility_GreaterBreakfall.png",
@@ -118,19 +118,23 @@ profile = recipe["catalogProfile"]
 history = json.loads((root / "asset-tools" / "extraction-recipe-history.json").read_text())["recipes"]
 reviewed = [entry["recipe"]["catalogProfile"] for entry in history
             if entry["recipe"].get("schemaVersion") == 20]
-assert reviewed == [{**profile, "version": "client-26574764-reviewed-11", "clientBuild": "26574764"}]
-assert profile["exportCounts"] == {"jsonFiles": 18279, "worldPartitionCells": 1731}
+assert len(reviewed) == 1
+assert reviewed[0]["version"] == "client-26574764-reviewed-11"
+assert reviewed[0]["clientBuild"] == "26574764"
+assert reviewed[0]["exportCounts"] == {"jsonFiles": 18279, "worldPartitionCells": 1731}
+assert reviewed[0]["catalogCounts"]["buildings/catalog.json:pieces"] == 850
+assert profile["exportCounts"] == {"jsonFiles": 20814, "worldPartitionCells": 2610}
 assert profile["catalogCounts"] == {
-    "buildings/catalog.json:pieces": 850,
-    "npc-catalog.json:nodes": 2964,
-    "npc-catalog.json:types": 171,
-    "quest-catalog.json:objectives": 223,
-    "quest-catalog.json:quests": 42,
-    "quest-step-locations.json:markers": 702,
-    "quest-step-locations.json:quests": 42,
-    "quest-step-locations.json:steps": 235,
-    "recipe-unlocks.json:entries": 1615,
-    "resource-catalog.json:nodes": 31910,
+    "buildings/catalog.json:pieces": 1142,
+    "npc-catalog.json:nodes": 3042,
+    "npc-catalog.json:types": 175,
+    "quest-catalog.json:objectives": 246,
+    "quest-catalog.json:quests": 47,
+    "quest-step-locations.json:markers": 754,
+    "quest-step-locations.json:quests": 47,
+    "quest-step-locations.json:steps": 262,
+    "recipe-unlocks.json:entries": 1963,
+    "resource-catalog.json:nodes": 33115,
     "resource-catalog.json:types": 26,
 }
 

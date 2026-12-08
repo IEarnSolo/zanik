@@ -2,6 +2,24 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.96] - 2026-12-08
+
+### Changed
+
+- Restore native and operational compatibility with Dragonwilds dedicated-server build `27119874`, including reviewed runtime globals, object layouts, world access, region discovery, storage destruction, resources, teleportation, gravestones, and all ten Recent Activity contracts.
+- Advance licensed-client extraction to recipe 24 and client build `27123512`, validating and atomically activating the complete 5,299-file generated website bundle with 1,142 building pieces, 33,115 resource nodes, 3,042 NPC nodes, 1,963 recipe routes, 754 quest markers, and refreshed Prayer content.
+- Regenerate the complete 234-entry perk and spell catalog, including the new Prayer progression and the moved Bark to Bones unlock, and enforce its current fingerprint in runtime and release validation.
+- Promote the reviewed executable fingerprint only after exact analyzer verification, managed game update and payload deployment, fail-closed Candidate-mode validation, authenticated diagnostics, candidate-marker removal, and a second Production-mode deployment and validation on the authorized development target.
+- Bind cached generated-asset reuse to the licensed client's content-container inventory so changed `.pak`, `.ucas`, or `.utoc` inputs cannot silently reuse a stale bundle.
+- Ship the reviewed server payload, compatibility inventory, and extraction contract through Zanik Manager's exact embedded payload so managed installs and game updates carry the promoted runtime and asset tooling.
+
+### Fixed
+
+- Relocate the updated storage EndPlay relative call safely inside the managed destruction trampoline, preserving the original control flow before Zanik captures a disappearing storage.
+- Resolve current quest destinations and Roving Elves steps through type-checked world actors, including the updated Prayer content, without accepting ambiguous or stale object matches.
+- Preserve recipe catalog coverage when a current route has no map-region metadata instead of dropping that otherwise valid unlock route.
+- Update building catalog validation for the current 1,142-piece, 1,159-reference, and 74-section contract.
+
 ## [0.2.95] - 2026-11-25
 
 ### Added

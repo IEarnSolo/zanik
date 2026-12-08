@@ -40,7 +40,7 @@ assert pattern.search("/GameFeatures/DowdunReach/Content/World/Spawners/AI/Spawn
 assert not pattern.search("/Game/Art/Audio/Music/Unrelated.uasset")
 assert not pattern.search("/Game/Art/Characters/Models/Unrelated.uasset")
 assert buildings.EXPECTED_ICON_SOURCES == {
-    "authored-texture": 781,
+    "authored-texture": 1073,
     "embedded-build-ui-thumbnail": 68,
     "procedural-thumbnail": 1,
 }
@@ -327,7 +327,8 @@ with tempfile.TemporaryDirectory() as name:
     recipe18 = by_version[18]
     recipe18["recipe"]["jsonTargets"] = recipe18["jsonTargets"]
     recipe18["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
-    recipe19 = {"recipe": json.loads((ROOT / "asset-tools/extraction-recipes.json").read_text(encoding="utf-8"))}
+    recipe19 = by_version[19]
+    recipe19["recipe"]["jsonTargets"] = recipe19["jsonTargets"]
     recipe19["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
     recipe19["recipe"]["jsonTargets"] = pipeline.recipe_snapshot(recipe19["recipe"])["jsonTargets"]
     recipe16["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")

@@ -91,9 +91,21 @@ function Set-ExtractionStage([string]$Stage) {
     $script:Journal.updatedAt = [DateTime]::UtcNow.ToString('o')
     Write-JsonAtomic $JournalPath $script:Journal
 }
+function Get-GameContentInventorySha256([string]$Root) {
+    $Paks = Join-Path $Root 'RSDragonwilds\Content\Paks'
+    if (-not (Test-Path -LiteralPath $Paks -PathType Container)) { $Paks = Join-Path $Root 'Content\Paks' }
+    $Files = @(Get-ChildItem -LiteralPath $Paks -File | Where-Object { $_.Extension -in @('.pak', '.ucas', '.utoc') } | Sort-Object Name)
+    if ($Files.Count -eq 0) { throw 'Dragonwilds content containers are missing.' }
+    $Lines = @($Files | ForEach-Object { "$($_.Name)`t$($_.Length)" })
+    $Bytes = [Text.Encoding]::UTF8.GetBytes(($Lines -join "`n") + "`n")
+    $Hasher = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($Hasher.ComputeHash($Bytes))).Replace('-', '').ToLowerInvariant() }
+    finally { $Hasher.Dispose() }
+}
 $Executable = Join-Path $GameRoot 'RSDragonwilds\Binaries\Win64\RSDragonwilds-Win64-Shipping.exe'
 $Fingerprint = @{
     gameExecutableSha256 = Get-ZanikSha256 $Executable
+    gameContentSha256 = Get-GameContentInventorySha256 $GameRoot
     recipeSha256 = Get-ZanikSha256 $Recipe
     toolLockSha256 = Get-ZanikSha256 $ToolLock
 }
@@ -120,7 +132,8 @@ if ($Resume) {
         throw 'The packaged extraction tools changed and cannot safely reuse this raw cache. Discard it once and perform a full extraction.'
     }
     $PreviousFingerprints = $Journal.fingerprints
-    $GameChanged = $PreviousFingerprints.gameExecutableSha256 -ne $Fingerprint.gameExecutableSha256
+    $GameChanged = ($PreviousFingerprints.gameExecutableSha256 -ne $Fingerprint.gameExecutableSha256) -or
+                   ($PreviousFingerprints.gameContentSha256 -ne $Fingerprint.gameContentSha256)
     $Journal | Add-Member -NotePropertyName previousFingerprints -NotePropertyValue $PreviousFingerprints -Force
     $Journal.fingerprints = $Fingerprint
     $Journal.stage = if ($GameChanged) { 'created' } else { 'mappings' }

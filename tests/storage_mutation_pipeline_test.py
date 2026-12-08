@@ -397,7 +397,7 @@ assert "StorageCompatibilityPolicy::IsProductionReviewed(hash)" in storage
 assert "CandidateEnabled()&&StorageCompatibilityPolicy::IsCandidateOnly(hash)" in storage
 assert 'CurrentReviewedSha' in policy and 'PreviousReviewedSha' in policy
 assert 'LatestReviewedSha' in policy
-assert 'hash == LatestReviewedSha || hash == CandidateSha' in policy
+assert 'hash == LatestReviewedSha || hash == PreviousCandidateSha;' in policy
 assert 'return hash == LegacyCandidateSha;' in policy
 assert 'candidateEnabled&&(hash==LegacySha||hash==PreviousSha||hash==CurrentSha)' not in storage
 assert 'storageProductionCompatibility' in main

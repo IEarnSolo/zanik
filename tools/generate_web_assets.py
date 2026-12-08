@@ -191,8 +191,20 @@ def main() -> int:
             previous = unlocks.setdefault(key, icon)
             if previous != icon:
                 raise RuntimeError(f"conflicting unlock artwork for {key}: {previous}, {icon}")
-        missing_unlocks = [key for key, icon in sorted(unlocks.items())
-                           if not copy(images, icon, web / "spells-and-perks" / f"{key}.png")]
+        missing_unlocks = []
+        for key, icon in sorted(unlocks.items()):
+            destination = web / "spells-and-perks" / f"{key}.png"
+            if copy(images, icon, destination):
+                continue
+            # Prayer perks in client build 27123512 reference their locked UI
+            # state, while the licensed texture export contains the matching
+            # normal-state artwork.  The basename-preserving substitution is
+            # deliberately attempted only when the referenced locked image is
+            # absent; all other missing artwork remains fatal.
+            normal_icon = icon.replace("T_PrayerIcon_Locked_", "T_PrayerIcon_Normal_", 1)
+            if normal_icon != icon and copy(images, normal_icon, destination):
+                continue
+            missing_unlocks.append(key)
         if missing_unlocks:
             raise RuntimeError("required perk/spell artwork is unavailable: " + ", ".join(missing_unlocks))
     npc_path = web / "npc-catalog.json"

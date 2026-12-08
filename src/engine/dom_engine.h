@@ -67,6 +67,12 @@ constexpr uintptr_t GWorld_26574459   = 0x0DDCB5F8;
 constexpr uintptr_t GObjects_26670300 = 0x0DCAF510;
 constexpr uintptr_t GNames_26670300   = 0x0DBF3FF8;
 constexpr uintptr_t GWorld_26670300   = 0x0DDCB5F8;
+// Build 27119874 moved the writable image and grew the global object/name
+// region. RIP-relative references independently resolve these candidates;
+// runtime structural validation remains authoritative before publication.
+constexpr uintptr_t GObjects_27119874 = 0x0DE15590;
+constexpr uintptr_t GNames_27119874   = 0x0DD5A078;
+constexpr uintptr_t GWorld_27119874   = 0x0DF34678;
 
 // TUObjectArray / FUObjectItem - Source: RSDWSDK/CppSDK/SDK/Basic.hpp
 constexpr uintptr_t ObjArray_Objects     = 0x00;
@@ -190,7 +196,7 @@ constexpr uintptr_t DomPlayerController_SkillComponent = 0x820; // USkillCompone
 // Proven by URevealedMapFogComponent::IsMapRegionRevealed on every supported
 // build. Shipping strips this field's FProperty, so callers must also require
 // the exact native query signature and perform behavioral readback.
-constexpr uintptr_t RevealedMapFog_RevealedMapRegionsBitmap = 0xE8; // uint32
+constexpr uintptr_t RevealedMapFog_RevealedMapRegionsBitmap = 0xE8;
 
 // UDominionAttributesComponent - Source: RSDWSDK/CppSDK/Assertions.inl.
 constexpr uintptr_t Attributes_FloatAttributes       = 0xD0;
@@ -955,7 +961,7 @@ struct ActivityUnlockInfo { std::string type,key,name,icon,skill;int requiredLev
 struct PlayerActivityDiscoverySnapshot {
     std::string characterGuid;
     bool regionsComplete=false;
-    std::uint32_t regionBitmap=0;
+    std::uint64_t regionBitmap=0;
     std::vector<ActivityRegionInfo> regions;
     bool materialsComplete=false;
     std::vector<ActivityMaterialInfo> materials;
@@ -971,7 +977,7 @@ struct PlayerActivityDiscoveryDiagnostics {
     std::uint64_t snapshots=0,droppedSamples=0;
     std::uint64_t queryCalls=0,maximumQueryMicroseconds=0,slowQueries=0,maximumBatchMicroseconds=0;
     std::uint64_t regionSnapshotComplete=0,regionComponentUnavailable=0,regionBitmapReadFailures=0,regionQueryMismatches=0,regionBitmapReadbackFailures=0;
-    std::uint32_t lastRegionBitmap=0;
+    std::uint64_t lastRegionBitmap=0;
     int lastRegionQueryMismatchBit=-1;
     std::uint64_t regionHookCalls=0,regionHookQueueDepth=0,regionHookQueueDrops=0,regionHookMaximumMicroseconds=0,regionHookSlowCalls=0;
 };

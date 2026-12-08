@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory(prefix="zanik-web-assets-") as temporary:
     (textures / "T_Icon_Cactus_Steak_Raw.png").write_bytes(b"cactus")
     (textures / "T_Icon_SM_Terro_bird_02_02.png").write_bytes(b"mount")
     (textures / "T_Skill_Attack_Spell_Tempestshield.png").write_bytes(b"tempest-shield")
+    (textures / "T_PrayerIcon_Normal_Vigor.png").write_bytes(b"prayer-vigor")
     primary_quest = (textures / "batch-01" / generator.PRIMARY_QUEST_ICON_PACKAGE).with_suffix(".png")
     secondary_quest = (textures / "batch-01" / generator.SECONDARY_QUEST_ICON_PACKAGE).with_suffix(".png")
     primary_quest.parent.mkdir(parents=True, exist_ok=True)
@@ -54,6 +55,12 @@ with tempfile.TemporaryDirectory(prefix="zanik-web-assets-") as temporary:
         "Name": "PerkV2_Attack_TempestShield", "Type": "SkillPerkData",
         "Properties": {"SkillPerkImage": {
             "AssetPathName": "/Game/UI/T_Skill_Attack_Spell_Tempestshield.T_Skill_Attack_Spell_Tempestshield",
+        }},
+    }]), encoding="utf-8")
+    (json_root / "prayer.json").write_text(json.dumps([{
+        "Name": "PerkV2_Prayer_Vigor", "Type": "SkillPerkData",
+        "Properties": {"SkillPerkImage": {
+            "AssetPathName": "/Prayer/UI/T_PrayerIcon_Locked_Vigor.T_PrayerIcon_Locked_Vigor",
         }},
     }]), encoding="utf-8")
     (json_root / "mount.json").write_text(json.dumps([{
@@ -89,6 +96,7 @@ with tempfile.TemporaryDirectory(prefix="zanik-web-assets-") as temporary:
     assert (web / "items" / "DA_Consumabe_Mount_TerrorBird_02_02.png").read_bytes() == b"mount"
     assert (web / "resources" / "barrel-cactus.png").read_bytes() == b"cactus"
     assert (web / "spells-and-perks" / "PerkV2_Attack_TempestShield.png").read_bytes() == b"tempest-shield"
+    assert (web / "spells-and-perks" / "PerkV2_Prayer_Vigor.png").read_bytes() == b"prayer-vigor"
     assert (web / "lodestone-icon.png").read_bytes() == b"correct-map-icon"
     assert (web / "nodestone-icon.png").read_bytes() == generator.NODESTONE_MAP_ICON.read_bytes()
     assert (web / "world-map.jpg").read_bytes() == b"jpeg"

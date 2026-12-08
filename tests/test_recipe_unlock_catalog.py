@@ -157,8 +157,8 @@ class RecipeUnlockCatalogTests(unittest.TestCase):
 
         kalistrakthen = next(path for path in recipes["RECIPE_Armour_T5_Body_Skeleton"]["unlockPaths"]
                              if path["type"] == "interact_recipe_dispenser")["locations"][0]["region"]
-        self.assertEqual("Alcarrid Oasis", kalistrakthen["boundaryRegionAtEntrance"])
-        self.assertIn("disagree", kalistrakthen["validationNote"])
+        self.assertIn("Ailddinas", kalistrakthen["overlappingRegionsAtEntrance"])
+        self.assertIn("overlapping", kalistrakthen["validationNote"])
 
     def test_quest_grants_name_the_quest_and_exact_milestone(self):
         recipes = {entry["internalName"]: entry for entry in self.data["recipes"]}
@@ -466,8 +466,10 @@ class RecipeUnlockCatalogTests(unittest.TestCase):
         rules = json.loads((ROOT / "asset-tools" / "catalog-rules.json").read_text(encoding="utf-8"))
         self.assertNotIn('"type": "default"', source)
         self.assertNotIn("Available from the start", source)
-        self.assertEqual(49, len(rules["reviewedUnknownRecipeTriggers"]))
-        self.assertEqual(49, len(set(rules["reviewedUnknownRecipeTriggers"])))
+        self.assertEqual(50, len(rules["reviewedUnknownRecipeTriggers"]))
+        self.assertEqual(50, len(set(rules["reviewedUnknownRecipeTriggers"])))
+        self.assertIn("RECIPE_Process_Potion_T3_to_T4_Prayer",
+                      rules["reviewedUnknownRecipeTriggers"])
         self.assertIn('"type": "unknown_trigger"', source)
         self.assertIn('reviewed_unknown_drift["missing"]', source)
 
@@ -476,7 +478,8 @@ class RecipeUnlockCatalogTests(unittest.TestCase):
         main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
         self.assertIn('id="recipeSection"', page)
         self.assertIn('data-player-panel="recipes"', page)
-        self.assertIn("<h2>Recipe collection</h2>", page)
+        self.assertIn('id="recipeHeading"', page)
+        self.assertIn(">Recipe collection</h2>", page)
         self.assertIn("Unlocked only", page)
         self.assertNotIn("Available from Start", page)
         self.assertNotIn("stations:'Stations'", page)

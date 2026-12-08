@@ -84,8 +84,8 @@ do {
            $activityDiagnostics.questStartedCompatibility -eq 1 -and $activityDiagnostics.questProgressedCompatibility -eq 1 -and $activityDiagnostics.questCompletedCompatibility -eq 1 -and
            $activityDiagnostics.regionCompatibility -eq 1 -and $activityDiagnostics.materialCompatibility -eq 1 -and
            $activityDiagnostics.perkCompatibility -eq 1 -and $activityDiagnostics.spellCompatibility -eq 1 -and
-           ($activityDiagnostics.perkCatalogEntries + $activityDiagnostics.spellCatalogEntries) -eq 203 -and
-           $activityDiagnostics.resolvedUnlockEntries -eq 203 -and
+           ($activityDiagnostics.perkCatalogEntries + $activityDiagnostics.spellCatalogEntries) -eq 234 -and
+           $activityDiagnostics.resolvedUnlockEntries -eq 234 -and
            ($players.count -eq 0 -or ($activityDiagnostics.skillLevelCompatibility -eq 1 -and $activityDiagnostics.deathCompatibility -eq 1 -and $activityDiagnostics.compatibility -eq 1)) -and
            ($update.featureStates.adminActivityTesting -eq 'disabled' -or
              ($update.adminActivityTestCompatibility -eq 1 -and $update.adminActivityTestCheatCompatibility -eq 1 -and
@@ -116,8 +116,8 @@ do {
            $adminDiagnostics.storageRemovalTrackingCompatibility -eq 1 -and $adminDiagnostics.storageCatalogCompatibility -eq 1 -and $adminDiagnostics.storageUnlockCatalogCompatibility -eq 1 -and $unlockIconsOk -and
            $update.adminBuildingTaxonomyCompatibility -eq 1 -and $update.adminBuildingRequirementsCompatibility -eq 1 -and
            $update.adminBuildingIconsCompatibility -eq 1 -and $update.adminCraftingRecipeCompatibility -eq 1 -and
-           $update.adminBuildingExpectedPieces -eq 850 -and $update.adminBuildingResolvedPieces -eq 850 -and
-           $update.adminBuildingUnavailablePieces -eq 0 -and $update.adminBuildingReferences -eq 867 -and
+           $update.adminBuildingExpectedPieces -eq 1142 -and $update.adminBuildingResolvedPieces -eq 1142 -and
+           $update.adminBuildingUnavailablePieces -eq 0 -and $update.adminBuildingReferences -eq 1159 -and
            $adminDiagnostics.gravestoneCompatibility -eq 1 -and $adminDiagnostics.gravestoneInventoryCompatibility -eq 1 -and $adminDiagnostics.gravestoneRegistryCompatibility -eq 1 -and
            $adminDiagnostics.gravestoneStreamingCompatibility -eq 1 -and $adminDiagnostics.gravestoneRespawnCaptureCompatibility -eq 0 -and $adminDiagnostics.gravestonePersistenceCompatibility -eq 1 -and
            $update.website -eq $true -and $update.playerSkillIconCompatibility -eq 1 -and $update.playerSkillIconAssets -eq 12 -and $update.playerSkillMissingIconAssets -eq 0 -and $update.adminStoragePlanCatalogCompatibility -eq 1 -and $update.adminStoragePlanCatalogItems -eq 141 -and $update.adminAuthorizationStorage -eq $true -and $update.adminConsoleCompatibility -eq 1 -and

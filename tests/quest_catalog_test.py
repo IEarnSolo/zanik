@@ -36,11 +36,11 @@ assert steps['schemaVersion']==2
 assert steps['catalogFingerprint']==catalog['fingerprint']
 assert len(steps['quests'])==len(quests)
 all_steps=[step for quest in steps['quests'] for step in quest['steps']]
-assert len(all_steps)==235 and all(step['text'] for step in all_steps)
+assert len(all_steps)==262 and all(step['text'] for step in all_steps)
 assert all(step['available'] or step['destinationMode'] in ('dynamic','unavailable') for step in all_steps)
 assert all(isinstance(step.get('semanticWarnings'),list) and isinstance(step.get('reviewedRelationship'),bool) for step in all_steps)
 analysis=json.loads((root/'dist/quest-step-analysis.json').read_text(encoding='utf-8'))
-assert analysis['summary']['objectives']==237 and analysis['summary']['excludedTechnicalObjectives']==2
+assert analysis['summary']['objectives']==264 and analysis['summary']['excludedTechnicalObjectives']==2
 overrides=json.loads((root/'deploy/quest-step-overrides.json').read_text(encoding='utf-8'))
 assert overrides['schemaVersion']==2 and len(overrides['relationships'])>=20
 assert not any(any(field in target for field in ('map','world','x','y','z')) for row in overrides['relationships'] for target in row.get('targets',[]))
@@ -81,6 +81,9 @@ assert all(marker.get('actorType','').startswith('BP_NPC_FH_WhatRemains_') for k
 assert all(step['reviewedRelationship'] and not step['semanticWarnings'] for step in what_remains.values())
 restless={step['key']:step for quest in steps['quests'] if quest['id']=='eKV5vkDqZH89aGWiY_T7GQ' for step in quest['steps']}
 assert [marker['name'] for marker in restless['Found ghost amulet']['markers']]==['Warren']
+override_source=(root/'deploy/quest-step-overrides.json').read_text(encoding='utf-8')
+for stale_guid in ('551BACF6-4AAE95A0-FCDEF686-33B2D173','F9DB1F8B-4B911B49-B1DA9F97-C2A239A0','60105857-4D836A84-6998BAA7-56BB0AD2','98FF7317-4BD2069A-630E528E-D5475C30'):
+    assert stale_guid not in override_source
 assert {marker['name'] for marker in restless['Put ghosts to rest']['markers']}=={'Warren','Lazina','Finn','Kay','Remembrance Shrine'}
 assert sum(marker['role']=='finish' for marker in restless['Put ghosts to rest']['markers'])==1
 black_knights={step['key']:step for quest in steps['quests'] if quest['id']=='3MpWS0mD8A6yFVmjVAA2Qg' for step in quest['steps']}
@@ -241,7 +244,7 @@ assert any(marker['name']=='Bloodwood Sap — southern Bloodblight ruins' for ma
 deer_override=next(row for row in overrides['relationships'] if row['questId']=='yrRZnkmro-IvH_OmZ3f-5A' and row.get('objectiveKey')=='Find and hunt a deer')
 deer_target=next(target for target in deer_override['targets'] if target['kind']=='npc')
 assert set(deer_target['excludeOpaqueIds'])=={'d29d5432b0a5a7228b7e','e9da49602273872fa973'}
-assert len(dragon['Find and hunt a deer']['markers'])==35
+assert len(dragon['Find and hunt a deer']['markers'])==39
 assert not any(marker['world']['x'] in (185146.4,187665.08) for marker in dragon['Find and hunt a deer']['markers'])
 assert '/api/quests/steps' in page and 'questStepLocations' in page  # shared map and player-page destination source
 family_rows=[row for row in overrides['relationships'] if row.get('objectiveKeys')]
