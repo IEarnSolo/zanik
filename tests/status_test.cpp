@@ -38,7 +38,8 @@ int main() {
     assert(!DomEngine::PlayerActivityDiscoveryReady(-2,-3));
     {
         const std::string web="dist/activity-web";std::filesystem::create_directories(web);
-        std::ofstream recipes(web+"/recipe-runtime-catalog.tsv");recipes<<"# schema=2 fingerprint=test count=3\n"<<"r1\tcrafting\tRECIPE_Bronze\tBronze bar\t/assets/items/bronze.png\n"<<"r1-alt\tcrafting\tRECIPE_BronzeAlt\tBronze bar\t/assets/items/bronze.png\n"<<"r2\tcrafting\tRECIPE_Iron\tIron bar\t/assets/items/iron.png\n";recipes.close();
+        std::ofstream recipes(web+"/recipe-runtime-catalog.tsv");recipes<<"# schema=2 fingerprint=recipes-b count=3\n"<<"r1\tcrafting\tRECIPE_Bronze\tBronze bar\t/assets/items/bronze.png\n"<<"r1-alt\tcrafting\tRECIPE_BronzeAlt\tBronze bar\t/assets/items/bronze.png\n"<<"r2\tcrafting\tRECIPE_Iron\tIron bar\t/assets/items/iron.png\n";recipes.close();
+        std::ofstream recipeHistory(web+"/recipe-runtime-catalog-history.tsv");recipeHistory<<"# schema=1\nC\trecipes-a\tr1,r1-alt\nC\trecipes-b\tr1,r1-alt,r2\nC\trecipes-older\tr2\n";recipeHistory.close();
         std::ofstream quests(web+"/quest-runtime-catalog.tsv");quests<<"# schema=1 fingerprint=test count=1\nq1\tDragon \"Slayer\"\tQuest_DragonSlayer\n";quests.close();setenv("DW_WEB_ROOT",web.c_str(),1);
         std::ofstream questCatalog(web+"/quest-catalog.json");questCatalog<<"{\n  \"quests\": [\n    {\"id\": \"q1\", \"name\": \"Dragon \\\"Slayer\\\"\", \"internal\": \"Quest_DragonSlayer\", \"type\": \"main\", \"icon\": \"/assets/quests/main-quest.png\"}\n  ]\n}";questCatalog.close();
         const std::string path="dist/player-activity-test.db";std::remove(path.c_str());
@@ -59,6 +60,8 @@ int main() {
         page=activity.Page("hero",3);assert(page.events.size()==3&&page.hasMore&&page.events[0].type=="quest_completed"&&page.events[0].icon=="/assets/quests/main-quest.png");auto older=activity.Page("hero",50,page.nextBefore);assert(!older.events.empty());
         {auto all=activity.Page("hero",50);std::set<std::string> types;for(const auto&event:all.events)types.insert(event.type);const std::set<std::string> expected={"skill_level","death","recipe_unlocked","quest_started","quest_progressed","quest_completed","region_discovered","material_discovered","perk_unlocked","spell_unlocked"};assert(types==expected);}
         const auto beforeCatalogChange=activity.Diagnostics().events;recipe.catalogFingerprint="recipes-b";recipe.unlockedIds={"r1"};quest.catalogFingerprint="quests-b";quest.quests[0]={"q1","not_started","",0};assert(activity.Sync({},{recipe},{quest},{},450));assert(activity.Diagnostics().events==beforeCatalogChange);
+        const std::string transitionPath="dist/player-activity-transition-test.db";std::remove(transitionPath.c_str());PlayerActivityStore transition(transitionPath);assert(transition.Load());DomEngine::PlayerRecipeSnapshot transitionRecipe{"catalog-hero",{"r1"},"recipes-a",500,true};assert(transition.Sync({},{transitionRecipe},{},{},500));transitionRecipe.catalogFingerprint="recipes-b";transitionRecipe.unlockedIds={"r1","r2"};assert(transition.Sync({},{transitionRecipe},{},{},510));auto transitionEvents=transition.Page("catalog-hero",10);assert(transitionEvents.events.size()==1&&transitionEvents.events[0].type=="recipe_unlocked"&&transitionEvents.events[0].title=="Unlocked Iron bar");transitionRecipe.catalogFingerprint="unknown-catalog";transitionRecipe.unlockedIds.push_back("r3");const auto knownTransitionCount=transition.Diagnostics().events;assert(transition.Sync({},{transitionRecipe},{},{},520));assert(transition.Diagnostics().events==knownTransitionCount);std::remove(transitionPath.c_str());
+        const std::string migrationPath="dist/player-activity-migration-test.db";std::remove(migrationPath.c_str());{PlayerActivityStore legacy(migrationPath);assert(legacy.Load());DomEngine::PlayerInfo migrationPlayer;migrationPlayer.characterGuid="migration-hero";migrationPlayer.skills={{"SKILL_Construction",33}};DomEngine::PlayerRecipeSnapshot migrationRecipe{"migration-hero",{"r1","r2"},"recipes-b",600,true};assert(legacy.Sync({migrationPlayer},{migrationRecipe},{},{},600));migrationPlayer.skills[0].currentXP=463;assert(legacy.Sync({migrationPlayer},{},{},{},610));}{std::ifstream source(migrationPath);std::ofstream stripped(migrationPath+".legacy");std::string row;while(std::getline(source,row))if(row.rfind("H\t",0)!=0)stripped<<row<<'\n';source.close();stripped.close();std::filesystem::rename(migrationPath+".legacy",migrationPath);}PlayerActivityStore migrated(migrationPath);assert(migrated.Load());DomEngine::PlayerRecipeSnapshot migratedRecipe{"migration-hero",{"r1","r2"},"recipes-b",620,true};assert(migrated.ReconcilePersistedRecipes({migratedRecipe}));auto migratedEvents=migrated.Page("migration-hero",10);assert(migratedEvents.events.size()==2&&migratedEvents.events[0].type=="recipe_unlocked"&&migratedEvents.events[0].title=="Unlocked Iron bar"&&migratedEvents.events[1].type=="skill_level");const auto migratedCount=migrated.Diagnostics().events;assert(migrated.ReconcilePersistedRecipes({migratedRecipe}));assert(migrated.Diagnostics().events==migratedCount);std::remove(migrationPath.c_str());
         const std::string json=activity.PageJson("hero",8);assert(json.find("characterGuid")==std::string::npos&&json.find("hero")==std::string::npos&&json.find("quest_completed")!=std::string::npos&&json.find("Dragon \\\"Slayer\\\"")!=std::string::npos);
         struct stat activityMode{};assert(stat(path.c_str(),&activityMode)==0&&(activityMode.st_mode&0777)==0600);
         {std::ofstream bad(path,std::ios::app);bad<<"E\tmalformed\nX\thero\tzz\tmaybe\tzz\nU\thero\tspell\tzz\t2\n";}
@@ -174,6 +177,11 @@ int main() {
     StoredPlayer disconnected;
     assert(!store.Sync({live}));
     assert(store.Find(known[0].id, disconnected) && disconnected.onlineSince == sessionStarted);
+    live.characterName.clear();
+    assert(!store.Sync({live}));
+    assert(store.Find(known[0].id, disconnected) && disconnected.online &&
+           disconnected.onlineSince == sessionStarted && disconnected.name == "Saved Player");
+    live.characterName = "Saved Player";
     assert(store.Sync({}));
     assert(store.Find(known[0].id, disconnected) && !disconnected.online && disconnected.onlineSince == 0);
     assert(store.Sync({live}));
@@ -219,6 +227,7 @@ int main() {
     assert(recipeStore.Sync({recipeLive}));
     RecipeSnapshotStore recipeRestored(recipeStorePath);assert(recipeRestored.Load());StoredRecipeSnapshot recipeSaved;
     assert(recipeRestored.Find("character-guid",recipeSaved)&&recipeSaved.complete&&recipeSaved.capturedAt==1234&&recipeSaved.unlockedIds.size()==2);
+    const auto allRecipes=recipeRestored.All();assert(allRecipes.size()==1&&allRecipes[0].characterGuid=="character-guid"&&allRecipes[0].catalogFingerprint==std::string(64,'a')&&allRecipes[0].capturedAt==1234&&allRecipes[0].complete&&allRecipes[0].unlockedIds.size()==2);
     DomEngine::PlayerRecipeSnapshot partial=recipeLive;partial.complete=false;partial.capturedAt=9999;partial.unlockedIds.clear();
     assert(recipeRestored.Sync({partial}));assert(recipeRestored.Find("character-guid",recipeSaved)&&recipeSaved.capturedAt==1234&&recipeSaved.unlockedIds.size()==2);
     DomEngine::PlayerRecipeSnapshot empty=recipeLive;empty.capturedAt=10000;empty.unlockedIds.clear();

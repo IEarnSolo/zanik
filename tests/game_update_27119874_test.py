@@ -19,6 +19,9 @@ for token in ("GObjects_27119874 = 0x0DE15590", "GNames_27119874   = 0x0DD5A078"
 
 players = (root / "src/engine/players.cpp").read_text()
 assert server_sha in players and "0x1538" in players and "0x1528" in players
+for token in ("ResolveCharacterNameLayout", "DisplayNameComponent",
+              "engine->IsObjectLive(value)", "discoveryDisplayNameCompatibility"):
+    assert token in players
 activity = (root / "src/engine/player_activity_discovery.cpp").read_text()
 admin_activity = (root / "src/engine/admin_activity_test.cpp").read_text()
 for source in (activity, admin_activity):

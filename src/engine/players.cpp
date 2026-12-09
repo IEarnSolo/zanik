@@ -21,6 +21,9 @@ std::atomic<int> discoveryReadablePlayerStates{0};
 std::atomic<int> discoveryDominionPlayerStates{0};
 std::atomic<int> discoveryCharacterGuids{0};
 std::atomic<int> discoveryCharacterNames{0};
+std::atomic<int> discoveryDisplayNameCompatibility{0};
+std::atomic<int> discoveryDisplayNameFailureStage{0};
+std::atomic<int> discoveryDisplayNameRecords{0};
 std::atomic<int> discoverySpawnedPawns{0};
 std::atomic<int> discoveryWorldLocations{0};
 std::atomic<int> discoveryRegionLookupAttempts{0};
@@ -42,6 +45,7 @@ struct CachedPawnComponents {
 };
 
 pthread_mutex_t pawnComponentCacheMutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t characterNameLayoutMutex = PTHREAD_MUTEX_INITIALIZER;
 std::unordered_map<uintptr_t, CachedPawnComponents> pawnComponentCache;
 struct PawnCacheLock {
     explicit PawnCacheLock(pthread_mutex_t& mutex) : mutex_(&mutex) { pthread_mutex_lock(mutex_); }
@@ -53,6 +57,113 @@ bool UsesExpandedPlayerCharacterLayout() {
     static const bool expanded = FileSha256("/proc/self/exe") ==
         "c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679";
     return expanded;
+}
+
+struct CharacterNameLayout {
+    int32_t gameStateComponent = -1;
+    int32_t originalNames = -1;
+    int32_t characterGuid = -1;
+    int32_t characterName = -1;
+    int32_t recordSize = 0;
+};
+
+bool ResolveCharacterNameLayout(const Engine* engine, uintptr_t gameState,
+                                CharacterNameLayout& layout, int& failureStage) {
+    failureStage = 0;
+    static CharacterNameLayout cached;
+    static bool cachedValid = false;
+    {
+        PawnCacheLock lock(characterNameLayoutMutex);
+        if (cachedValid) { layout = cached; return true; }
+    }
+    if (!engine || !gameState) { failureStage = 1; return false; }
+    CharacterNameLayout candidate;
+    candidate.gameStateComponent = engine->FindPropertyOffset(gameState, "DisplayNameComponent");
+    auto componentAt = [&](int32_t offset) {
+        if (offset < 0 || offset > 0x2000) return uintptr_t{};
+        const uintptr_t value = Mem::ReadPtr(gameState + uintptr_t(offset));
+        return value && engine->IsObjectLive(value) && engine->IsA(value, "DisplayNameComponent")
+            ? value : uintptr_t{};
+    };
+    uintptr_t component = componentAt(candidate.gameStateComponent);
+    if (!component) {
+        // Shipping builds may strip this FProperty even though the UObject is
+        // still present. Search only the bounded native GameState field range
+        // and accept a pointer after live-object and exact-class validation.
+        for (int32_t offset = 0x300; offset <= 0x800; offset += int32_t(sizeof(uintptr_t))) {
+            component = componentAt(offset);
+            if (!component) continue;
+            candidate.gameStateComponent = offset;
+            break;
+        }
+    }
+    if (!component) { failureStage = 2; return false; }
+    if (!component || !engine->IsObjectLive(component) || !engine->IsA(component, "DisplayNameComponent")) { failureStage = 3; return false; }
+    candidate.originalNames = engine->FindPropertyOffset(component, "OriginalCharacterNames");
+    if (candidate.originalNames < 0 || candidate.originalNames > 0x1000) {
+        // This field is also stripped in some shipping builds. Its stable SDK
+        // offset is usable only after the owning component was class-checked;
+        // CollectCharacterNames separately validates the complete array.
+        candidate.originalNames = int32_t(Offsets::DisplayName_OriginalCharacterNames);
+    }
+
+    uintptr_t structure = 0;
+    for (int32_t i = 0; i < engine->GetObjectCount(); ++i) {
+        const uintptr_t object = engine->GetObjectByIndex(i);
+        if (object && engine->GetObjectClassName(object) == "ScriptStruct" &&
+            engine->GetObjectName(object) == "DomCharacterDisplayName") {
+            structure = object;
+            break;
+        }
+    }
+    if (structure) {
+        for (const auto& field : engine->GetStructPropertyOffsets(structure)) {
+            if (field.first == "CharacterGuid") candidate.characterGuid = field.second;
+            else if (field.first == "CharacterName") candidate.characterName = field.second;
+        }
+        Mem::Read(structure + Offsets::UStruct_PropertiesSize, candidate.recordSize);
+    }
+    if (candidate.recordSize <= 0 || candidate.recordSize > 0x400 ||
+        candidate.characterGuid < 0 || candidate.characterName < 0 ||
+        candidate.characterGuid + 16 > candidate.recordSize ||
+        candidate.characterName + int32_t(sizeof(FString)) > candidate.recordSize) {
+        // Native shipping metadata may omit the struct as well. Preserve the
+        // reviewed SDK layout as a fail-bounded fallback; every record read is
+        // still constrained by the validated array allocation and FString/
+        // GUID readers reject invalid contents.
+        candidate.characterGuid = int32_t(Offsets::CharDisplayName_CharacterGuid);
+        candidate.characterName = int32_t(Offsets::CharDisplayName_CharacterName);
+        candidate.recordSize = int32_t(Offsets::CharDisplayName_Size);
+    }
+    {
+        PawnCacheLock lock(characterNameLayoutMutex);
+        cached = candidate;
+        cachedValid = true;
+    }
+    layout = candidate;
+    return true;
+}
+
+bool CollectCharacterNames(const Engine* engine, uintptr_t gameState,
+                           std::unordered_map<std::string, std::string>& names,
+                           int& records, int& failureStage) {
+    CharacterNameLayout layout;
+    if (!ResolveCharacterNameLayout(engine, gameState, layout, failureStage)) return false;
+    const uintptr_t component = Mem::ReadPtr(gameState + uintptr_t(layout.gameStateComponent));
+    if (!component || !engine->IsObjectLive(component) || !engine->IsA(component, "DisplayNameComponent")) { failureStage = 7; return false; }
+    FUEArray list = {};
+    const uintptr_t listAddress = component + uintptr_t(layout.originalNames);
+    if (!Mem::Read(listAddress, list) || list.Num < 0 || list.Num > 4096 ||
+        list.Max < list.Num || list.Max > 16384 ||
+        (list.Num && (!list.Data || !Mem::Readable(list.Data, size_t(layout.recordSize) * size_t(list.Num))))) { failureStage = 8; return false; }
+    records = list.Num;
+    for (int32_t i = 0; i < list.Num; ++i) {
+        const uintptr_t entry = uintptr_t(list.Data) + uintptr_t(i) * uintptr_t(layout.recordSize);
+        const std::string guid = engine->ReadGuid(entry + uintptr_t(layout.characterGuid));
+        const std::string name = engine->ReadFString(entry + uintptr_t(layout.characterName));
+        if (!guid.empty() && !name.empty()) names[guid] = name;
+    }
+    return true;
 }
 
 void ReadDoubleTriple(uintptr_t address, double& a, double& b, double& c) {
@@ -99,7 +210,9 @@ PlayerDiscoveryDiagnostics GetPlayerDiscoveryDiagnostics() {
     return {discoverySyncAttempts.load(), discoveryGameStateValid.load(),
             discoveryPlayerArrayCount.load(), discoveryReadablePlayerStates.load(),
             discoveryDominionPlayerStates.load(), discoveryCharacterGuids.load(),
-            discoveryCharacterNames.load(), discoverySpawnedPawns.load(),
+            discoveryCharacterNames.load(), discoveryDisplayNameCompatibility.load(),
+            discoveryDisplayNameFailureStage.load(),
+            discoveryDisplayNameRecords.load(), discoverySpawnedPawns.load(),
             discoveryWorldLocations.load(), discoveryRegionLookupAttempts.load(),
             discoveryPlayersProduced.load(),discoveryPingCompatibility.load(),
             discoveryHealthCompatibility.load(),discoverySkillCompatibility.load(),
@@ -203,6 +316,9 @@ std::vector<PlayerInfo> Engine::GetAllPlayers() const {
     discoveryDominionPlayerStates = 0;
     discoveryCharacterGuids = 0;
     discoveryCharacterNames = 0;
+    discoveryDisplayNameCompatibility = 0;
+    discoveryDisplayNameFailureStage = 0;
+    discoveryDisplayNameRecords = 0;
     discoverySpawnedPawns = 0;
     discoveryWorldLocations = 0;
     discoveryRegionLookupAttempts = 0;
@@ -219,6 +335,25 @@ std::vector<PlayerInfo> Engine::GetAllPlayers() const {
     }
     discoveryGameStateValid = IsA(gameState, "DominionGameStateBase") ? 1 : -1;
 
+    const bool isDominionGameState = IsA(gameState, "DominionGameStateBase");
+    std::unordered_map<std::string, std::string> characterNames;
+    auto collectCharacterNames = [&](uintptr_t state) {
+        if (!state || !IsA(state, "DominionGameStateBase")) return;
+        int records = 0, failureStage = 0;
+        if (CollectCharacterNames(this, state, characterNames, records, failureStage)) {
+            // An empty server proves the component and array layout but cannot
+            // validate a display-name record. Keep the compatibility pending.
+            const bool recordValidated = records > 0 && !characterNames.empty();
+            discoveryDisplayNameCompatibility = records == 0 ? 0 : (recordValidated ? 1 : -1);
+            discoveryDisplayNameFailureStage = records > 0 && !recordValidated ? 9 : 0;
+            discoveryDisplayNameRecords = std::max(discoveryDisplayNameRecords.load(), records);
+        } else if (discoveryDisplayNameCompatibility.load() != 1) {
+            discoveryDisplayNameCompatibility = -1;
+            discoveryDisplayNameFailureStage = failureStage;
+        }
+    };
+    if (isDominionGameState) collectCharacterNames(gameState);
+
     FUEArray playerArray = {};
     uintptr_t arrayAddress = gameState + Offsets::GameStateBase_PlayerArray;
     if (!Mem::Readable((void*)arrayAddress, sizeof(FUEArray))) {
@@ -232,31 +367,6 @@ std::vector<PlayerInfo> Engine::GetAllPlayers() const {
     if (!Mem::Readable(playerArray.Data, sizeof(uintptr_t) * (size_t)playerArray.Num)) {
         return players;
     }
-
-    bool isDominionGameState = IsA(gameState, "DominionGameStateBase");
-
-    std::unordered_map<std::string, std::string> characterNames;
-    auto collectCharacterNames = [&](uintptr_t state) {
-        if (!state || !IsA(state, "DominionGameStateBase")) return;
-        uintptr_t displayNames = Mem::ReadPtr(state + Offsets::DomGameState_DisplayNameComponent);
-        if (displayNames) {
-            uintptr_t listAddress = displayNames + Offsets::DisplayName_OriginalCharacterNames;
-            if (Mem::Readable((void*)listAddress, sizeof(FUEArray))) {
-                FUEArray list = {};
-                memcpy(&list, (void*)listAddress, sizeof(list));
-                if (list.Data && list.Num > 0 && list.Num <= 4096 &&
-                    Mem::Readable(list.Data, Offsets::CharDisplayName_Size * (size_t)list.Num)) {
-                    for (int32_t i = 0; i < list.Num; i++) {
-                        uintptr_t entry = (uintptr_t)list.Data + (uintptr_t)i * Offsets::CharDisplayName_Size;
-                        std::string guid = ReadGuid(entry + Offsets::CharDisplayName_CharacterGuid);
-                        std::string name = ReadFString(entry + Offsets::CharDisplayName_CharacterName);
-                        if (!guid.empty() && !name.empty()) characterNames[guid] = name;
-                    }
-                }
-            }
-        }
-    };
-    if (isDominionGameState) collectCharacterNames(gameState);
 
     uintptr_t* states = (uintptr_t*)playerArray.Data;
     std::vector<uintptr_t> stateList(states, states + playerArray.Num);

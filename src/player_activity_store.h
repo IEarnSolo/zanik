@@ -44,6 +44,7 @@ public:
               const std::vector<DomEngine::PlayerActivityDiscoverySnapshot>& discoveries,
               std::int64_t timestamp = 0);
     bool RecordRegionDiscoveries(const std::vector<DomEngine::NativeRegionDiscovery>& discoveries);
+    bool ReconcilePersistedRecipes(const std::vector<DomEngine::PlayerRecipeSnapshot>& recipes);
     PlayerActivityPage Page(const std::string& characterGuid, std::size_t limit,
                             std::uint64_t before = 0) const;
     std::string PageJson(const std::string& characterGuid, std::size_t limit,
@@ -73,6 +74,7 @@ private:
         std::map<std::string, int> skillLevels;
         bool recipesInitialized = false;
         std::string recipeFingerprint;
+        std::string handledRecipeFingerprint;
         std::set<std::string> recipeGroups;
         std::set<std::string> everRecipeGroups;
         bool questsInitialized = false;
@@ -126,6 +128,8 @@ private:
     std::map<std::string, QuestMeta> quests_;
     struct RecipeMeta { std::string group, name, icon; };
     std::map<std::string, RecipeMeta> recipes_;
+    std::map<std::string, std::set<std::string>> recipeCatalogs_;
+    std::string currentRecipeCatalogFingerprint_;
     mutable std::uint64_t persistenceFailures_ = 0;
     std::uint64_t snapshots_ = 0;
     std::uint64_t droppedSamples_ = 0;

@@ -21,6 +21,7 @@ public:
     bool Save() const;
     bool Sync(const std::vector<DomEngine::PlayerRecipeSnapshot>& snapshots);
     bool Find(const std::string& characterGuid, StoredRecipeSnapshot& snapshot) const;
+    std::vector<DomEngine::PlayerRecipeSnapshot> All() const;
     std::size_t Count() const { return snapshots_.size(); }
     const std::string& Path() const { return path_; }
 private:

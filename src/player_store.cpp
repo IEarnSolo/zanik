@@ -141,7 +141,7 @@ bool PlayerStore::Sync(const std::vector<DomEngine::PlayerInfo>& onlinePlayers) 
     std::int64_t now = Now();
     for (const auto& live : onlinePlayers) {
         std::string identity = Identity(live);
-        if (identity.empty() || live.characterName.empty()) continue;
+        if (identity.empty()) continue;
         seen.insert(identity);
         auto current = players_.find(identity);
         if (current == players_.end()) {
@@ -158,6 +158,11 @@ bool PlayerStore::Sync(const std::vector<DomEngine::PlayerInfo>& onlinePlayers) 
                 break;
             }
         }
+        // A game update or short replication gap can make the display-name
+        // table unavailable while the character GUID, pawn and inventory are
+        // still authoritative. Keep an already-known character online and
+        // retain its persisted name instead of reporting a false disconnect.
+        if (current == players_.end() && live.characterName.empty()) continue;
         StoredPlayer& stored = current == players_.end() ? players_[identity] : current->second;
         if (stored.identity.empty()) {
             stored.identity = identity;

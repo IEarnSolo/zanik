@@ -984,6 +984,9 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"dominionPlayerStates\":" + std::to_string(d.dominionPlayerStates) +
             ",\"characterGuids\":" + std::to_string(d.characterGuids) +
             ",\"characterNames\":" + std::to_string(d.characterNames) +
+            ",\"displayNameCompatibility\":" + std::to_string(d.displayNameCompatibility) +
+            ",\"displayNameFailureStage\":" + std::to_string(d.displayNameFailureStage) +
+            ",\"displayNameRecords\":" + std::to_string(d.displayNameRecords) +
             ",\"spawnedPawns\":" + std::to_string(d.spawnedPawns) +
             ",\"worldLocations\":" + std::to_string(d.worldLocations) +
             ",\"regionLookupAttempts\":" + std::to_string(d.regionLookupAttempts) +
@@ -1419,6 +1422,9 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"adminGravestoneRemovalCompatibility\":" + std::to_string(adminGraves.removalCaptureCompatibility) +
             ",\"adminGravestonePersistenceCompatibility\":" + std::to_string(adminGraves.persistenceCompatibility) +
             ",\"onlinePlayers\":" + std::to_string(onlinePlayers) +
+            ",\"playerDisplayNameCompatibility\":" + std::to_string(players.displayNameCompatibility) +
+            ",\"playerDisplayNameFailureStage\":" + std::to_string(players.displayNameFailureStage) +
+            ",\"playerDisplayNameRecords\":" + std::to_string(players.displayNameRecords) +
             ",\"spawnedPawns\":" + std::to_string(players.spawnedPawns) +
             ",\"worldLocations\":" + std::to_string(players.worldLocations) +
             ",\"updater\":" + UpdateStateJson() +
@@ -1462,6 +1468,7 @@ void Run() {
     recipeSnapshotStore->Load();
     questSnapshotStore=std::make_unique<QuestSnapshotStore>(DataRoot()+"/player-quest-snapshots.db");questSnapshotStore->Load();
     playerActivityStore=std::make_unique<PlayerActivityStore>(DataRoot()+"/player-activity.db");playerActivityStore->Load();
+    if(recipeSnapshotStore&&!playerActivityStore->ReconcilePersistedRecipes(recipeSnapshotStore->All()))LogMessage("Persisted recipe activity reconciliation could not be saved");
     serverPerformanceStore=std::make_unique<ServerPerformanceStore>(PerformancePath());serverPerformanceStore->Start();
     if(ZanikConfig::QolStorageAutofill()&&!DomEngine::ConfigureAdminStorageAutofill(DataRoot()+"/storage-autofill.db"))LogMessage("Storage autofill persistence is unavailable; autofill remains disabled");
     if(ZanikConfig::AdminPlayerSettings()&&!DomEngine::ConfigurePlayerSettings(DataRoot()+"/player-settings.db"))LogMessage("Per-character player settings persistence is unavailable; player settings remain disabled");

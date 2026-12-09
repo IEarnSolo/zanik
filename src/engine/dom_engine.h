@@ -898,6 +898,9 @@ struct PlayerDiscoveryDiagnostics {
     int dominionPlayerStates = 0;
     int characterGuids = 0;
     int characterNames = 0;
+    int displayNameCompatibility = 0;
+    int displayNameFailureStage = 0;
+    int displayNameRecords = 0;
     int spawnedPawns = 0;
     int worldLocations = 0;
     int regionLookupAttempts = 0;

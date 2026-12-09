@@ -2,6 +2,19 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.98] - 2026-12-09
+
+### Changed
+
+- Ship the corrected online-presence and Recent Activity runtime through Zanik Manager's exact embedded server payload; generated website assets and Manager lifecycle behavior are unchanged.
+
+### Fixed
+
+- Restore live online status after the current game update by resolving the current display-name component and record layout, while retaining an already-known character's persisted name when its GUID and pawn remain authoritative and preserving offline inventory access.
+- Record recipe and building unlocks introduced by a reviewed catalog transition instead of silently rebasing every character when the catalog fingerprint changes.
+- Reconcile matching persisted recipe snapshots at startup so unlocks suppressed before this fix appear once in Recent Activity, while rejecting stale catalogs, unknown transitions, regressions, and duplicate display groups.
+- Recover the current update's missed Prayer potions, medium wall, barricades, steep roofs, textile storage, and Undead Oil activity entries without replaying older unlocks.
+
 ## [0.2.97] - 2026-12-08
 
 ### Fixed
