@@ -275,8 +275,8 @@ with tempfile.TemporaryDirectory(prefix="zanik-http-core-") as temporary:
         with get(base, "/api/diagnostics/player-skills") as response:
             assert json.loads(response.read()) == {
                 "iconCompatibility": -1,
-                "iconAssets": 12,
-                "missingIconAssets": 12,
+                "iconAssets": 13,
+                "missingIconAssets": 13,
             }
         with get(base, "/api/diagnostics/storage-plans") as response:
             diagnostics = json.loads(response.read())

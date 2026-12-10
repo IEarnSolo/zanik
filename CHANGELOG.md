@@ -2,6 +2,22 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.100] - 2026-12-10
+
+### Changed
+
+- Promote first-pickup material and perk/spell metadata into independently generated, fingerprinted website-asset groups, while retaining matching server-payload fallbacks.
+- Require current-build coverage for all 460 first-pickup materials, 234 perk/spell unlocks, 1,963 recipe and building routes, 47 quests, and all ten Recent Activity event contracts during development validation.
+- Add the extracted Prayer skill icon to player Overview skill cards and require the complete 13-icon skill set in asset and runtime validation.
+- Ship the synchronized fallback catalogs and updated licensed-client extraction workflow through Zanik Manager's exact embedded payload.
+
+### Fixed
+
+- Prevent background player-location polling from passing default or stale dungeon, region, map-label, or enemy `FText` values to Unreal's display-string inspector; invalid shared text data now fails closed and copied strings use fault-contained reads instead of crashing the server.
+- Record Big Bones and the other current-update materials in Recent Activity by replacing the stale 393-entry first-pickup catalog with the complete 460-entry licensed-client catalog.
+- Keep generated activity catalogs synchronized with future licensed-client asset refreshes so new materials, perks, spells, recipes, building pieces, quests, and their artwork fail closed when coverage drifts.
+- Stream full recipe/building-route generation and safely resume legacy extraction journals that predate content fingerprints, avoiding embedded-Python memory exhaustion without bypassing retained-export validation.
+
 ## [0.2.99] - 2026-12-09
 
 ### Fixed

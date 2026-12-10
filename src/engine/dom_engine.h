@@ -419,6 +419,12 @@ struct MapLabelDiagnostics {
     int actorOwners = 0;
     int validAnchors = 0;
 };
+struct FTextReadDiagnostics {
+    std::uint64_t attempts = 0;
+    std::uint64_t nullDataRejected = 0;
+    std::uint64_t invalidDataRejected = 0;
+    std::uint64_t successfulReads = 0;
+};
 
 struct LodestoneDiagnostics {
     int compatibility = 0;
@@ -517,6 +523,7 @@ bool ReadLodestones(std::vector<LodestoneInfo>& out);
 bool ReadNodestones(std::vector<NodestoneInfo>& out);
 bool ReadMapLabels(std::vector<MapLabelInfo>& out);
 MapLabelDiagnostics GetMapLabelDiagnostics();
+FTextReadDiagnostics GetFTextReadDiagnostics();
 LodestoneDiagnostics GetLodestoneDiagnostics();
 bool InitializeAdminTeleport(uintptr_t moduleBase, uintptr_t moduleEnd);
 bool RefreshAdminNodestoneTeleportCompatibility();
@@ -1098,6 +1105,7 @@ public:
     std::string ReadObjectText(uintptr_t object, const char* propertyName) const;
     uintptr_t GetDungeonAtLocation(uintptr_t context, const FVector3d& location) const;
     std::string GetDungeonName(uintptr_t dungeon) const;
+    std::string ReadFTextDisplay(uintptr_t text) const;
     std::string GetDungeonRegionName(uintptr_t context, uintptr_t dungeon) const;
     bool GetDungeonEntrance(uintptr_t dungeon, FVector3d& entrance) const;
     bool ProjectWorldToMap(const FVector3d& location, double& x, double& y) const;

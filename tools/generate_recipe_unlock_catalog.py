@@ -21,7 +21,7 @@ from difflib import SequenceMatcher
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 try:
     from asset_filesystem import read_json as read_json_file
@@ -331,12 +331,21 @@ def extract_dungeon_regions(records_by_file: dict[Path, list[dict[str, Any]]]) -
 
 
 def extract_recipe_dispenser_locations(
-    asset_records: list[tuple[Path, dict[str, Any]]]
+    assets_root: Path,
 ) -> dict[str, list[dict[str, Any]]]:
     """Tie recipe dispenser classes to cooked dungeon/overworld placements."""
     records_by_file: dict[Path, list[dict[str, Any]]] = defaultdict(list)
-    for path, record in asset_records:
-        records_by_file[path].append(record)
+    for path, records in iter_record_files(assets_root):
+        relevant = path.name == "L_World.json" or any(
+            str(record.get("ActorLabel", "")).startswith(
+                ("DungeonEntrance_", "DungeonActor_", "DungeonExit_"))
+            or str(record.get("ActorLabel", "")).endswith("_PostBox")
+            or (str(record.get("Type", "")).startswith("BP_VaultRecipeDispenser_")
+                and str(record.get("Type", "")).endswith("_C"))
+            for record in records
+        )
+        if relevant:
+            records_by_file[path].extend(records)
     dungeon_regions, world_regions = extract_dungeon_regions(records_by_file)
 
     anchors: list[tuple[str, dict[str, float], Path, str]] = []
@@ -423,38 +432,40 @@ def extract_recipe_dispenser_locations(
 
 
 def extract_quest_reward_contexts(
-    asset_records: list[tuple[Path, dict[str, Any]]]
+    assets_root: Path,
 ) -> dict[tuple[Path, str], dict[str, Any]]:
     """Resolve quest reward nodes to localized quests and graph milestones."""
     records_by_file: dict[Path, list[dict[str, Any]]] = defaultdict(list)
     quest_data: dict[str, dict[str, Any]] = {}
     npc_assets: list[dict[str, str]] = []
-    for path, record in asset_records:
-        records_by_file[path].append(record)
-        record_name = str(record.get("Name", ""))
-        if record_name.startswith("BP_NPC_") and record.get("Package"):
-            npc_assets.append({
-                "internalName": record_name.removesuffix("_C"),
-                "assetPath": str(record.get("Package", "")),
-                "searchKey": re.sub(r"[^a-z0-9]", "", record_name.casefold()),
-            })
-        if record.get("Type") == "QuestData":
-            props = record.get("Properties") or {}
-            objectives = {
-                str(item.get("Key", "")): text(item.get("Value"))
-                for item in objective_rows(props)
-            }
-            quest_data[str(record.get("Name", ""))] = {
-                "internalName": record.get("Name", ""),
-                "displayName": text(props.get("QuestName")) or record.get("Name", ""),
-                "assetPath": record.get("Package", ""),
-                "region": str(props.get("QuestRegion", "")).split("::")[-1],
-                "hidden": bool(props.get("bHideInQuestList")),
-                "objectives": objectives,
-            }
+    reward_types = {"QFT_GiveCraftingRecipe_C", "QFT_UnlockBuildingPieces_C"}
+    for path, records in iter_record_files(assets_root):
+        if any(record.get("Type") in reward_types for record in records):
+            records_by_file[path].extend(records)
+        for record in records:
+            record_name = str(record.get("Name", ""))
+            if record_name.startswith("BP_NPC_") and record.get("Package"):
+                npc_assets.append({
+                    "internalName": record_name.removesuffix("_C"),
+                    "assetPath": str(record.get("Package", "")),
+                    "searchKey": re.sub(r"[^a-z0-9]", "", record_name.casefold()),
+                })
+            if record.get("Type") == "QuestData":
+                props = record.get("Properties") or {}
+                objectives = {
+                    str(item.get("Key", "")): text(item.get("Value"))
+                    for item in objective_rows(props)
+                }
+                quest_data[str(record.get("Name", ""))] = {
+                    "internalName": record.get("Name", ""),
+                    "displayName": text(props.get("QuestName")) or record.get("Name", ""),
+                    "assetPath": record.get("Package", ""),
+                    "region": str(props.get("QuestRegion", "")).split("::")[-1],
+                    "hidden": bool(props.get("bHideInQuestList")),
+                    "objectives": objectives,
+                }
 
     contexts: dict[tuple[Path, str], dict[str, Any]] = {}
-    reward_types = {"QFT_GiveCraftingRecipe_C", "QFT_UnlockBuildingPieces_C"}
     for path, records in records_by_file.items():
         rewards = [record for record in records if record.get("Type") in reward_types]
         if not rewards:
@@ -646,7 +657,7 @@ def refs(value: Any) -> list[dict[str, str]]:
     return []
 
 
-def iter_records(root: Path) -> Iterable[tuple[Path, dict[str, Any]]]:
+def iter_record_files(root: Path) -> Iterable[tuple[Path, list[dict[str, Any]]]]:
     for path in sorted(root.rglob("*.json")):
         if path.name == ".uas-manifest.json":
             continue
@@ -655,9 +666,13 @@ def iter_records(root: Path) -> Iterable[tuple[Path, dict[str, Any]]]:
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             raise RuntimeError(f"cannot read exported JSON {path.name}: {error}") from error
         if isinstance(data, list):
-            for record in data:
-                if isinstance(record, dict):
-                    yield path, record
+            yield path, [record for record in data if isinstance(record, dict)]
+
+
+def iter_records(root: Path) -> Iterable[tuple[Path, dict[str, Any]]]:
+    for path, records in iter_record_files(root):
+        for record in records:
+            yield path, record
 
 
 def operand(value: dict[str, Any]) -> dict[str, Any]:
@@ -850,12 +865,13 @@ def render_docs(result: dict[str, Any], docs_dir: Path) -> None:
 
 
 def render_web_catalog(
-    result: dict[str, Any], asset_records: list[tuple[Path, dict[str, Any]]], output_path: Path,
+    result: dict[str, Any], asset_records: Callable[[], Iterable[tuple[Path, dict[str, Any]]]] | Iterable[tuple[Path, dict[str, Any]]], output_path: Path,
     runtime_output_path: Path | None = None, runtime_history_path: Path | None = None,
     runtime_history_imports: list[Path] | None = None,
     runtime_history_seeds: list[Path] | None = None,
 ) -> dict[str, int]:
     """Emit a compact, display-only dependency graph for the public website."""
+    records = asset_records if callable(asset_records) else lambda: iter(asset_records)
     recipes = result["recipes"]
     public_icon_root = output_path.parent / "recipe-icons"
     if public_icon_root.exists():
@@ -866,7 +882,7 @@ def render_web_catalog(
     station_rows: dict[str, str] = {}
     # Labels must be collected before station rows: asset export order is not
     # guaranteed to put BuildingPieceData ahead of either station DataTable.
-    for _, record in asset_records:
+    for _, record in records():
         props = record.get("Properties") or {}
         name = str(record.get("Name", ""))
         label = text(props.get("Name")) or text(props.get("DisplayName"))
@@ -877,7 +893,7 @@ def render_web_catalog(
         actor = ref_name(props.get("BuildableActor"))
         if record.get("Type") == "BuildingPieceData" and actor:
             buildable_to_piece[actor] = name
-    for _, record in asset_records:
+    for _, record in records():
         name = str(record.get("Name", ""))
         if record.get("Type") == "DataTable" and name in {
             "DT_CraftingStationsDataTable", "DT_ProcessingStationDataTable"
@@ -1167,22 +1183,17 @@ def main() -> int:
     catalog_pieces = {piece["key"]: piece for piece in building_catalog["pieces"]}
 
     building_roots = args.building_assets or [Path("dist/recipe-unlock-building-assets-current"), Path("dist/building-piece-all-json-ue56")]
-    building_records = []
-    for root in building_roots:
-        building_records.extend(iter_records(root))
-    # The normal exhaustive update uses the same root for recipes, grants, and
-    # building assets. Reuse that parsed record set instead of decoding tens of
-    # thousands of JSON files three times.
-    same_exhaustive_root = (len(building_roots) == 1 and
-                            building_roots[0].resolve() == args.assets.resolve())
-    asset_records = building_records if same_exhaustive_root else list(iter_records(args.assets))
-    dispenser_locations = extract_recipe_dispenser_locations(asset_records)
-    quest_reward_contexts = extract_quest_reward_contexts(asset_records)
+    # Current exports contain tens of thousands of JSON files. Keep traversal
+    # streaming so a complete update does not retain the entire cooked export
+    # graph in the embedded Windows Python process.
+    asset_records = lambda: iter_records(args.assets)
+    dispenser_locations = extract_recipe_dispenser_locations(args.assets)
+    quest_reward_contexts = extract_quest_reward_contexts(args.assets)
 
     recipe_assets: dict[str, tuple[Path, dict[str, Any]]] = {}
     recipe_guid_duplicates: dict[str, list[str]] = defaultdict(list)
     exclusions: list[dict[str, Any]] = []
-    for path, record in asset_records:
+    for path, record in asset_records():
         if record.get("Type") not in {"RecipeData", "RuneRecipeData"}:
             continue
         props = record.get("Properties") or {}
@@ -1205,10 +1216,11 @@ def main() -> int:
             })
 
     building_assets: dict[str, tuple[Path, dict[str, Any]]] = {}
-    for path, record in building_records:
-        name = str(record.get("Name", ""))
-        if record.get("Type") == "BuildingPieceData" and name in catalog_pieces:
-            building_assets[name] = (path, record)
+    for root in building_roots:
+        for path, record in iter_records(root):
+            name = str(record.get("Name", ""))
+            if record.get("Type") == "BuildingPieceData" and name in catalog_pieces:
+                building_assets[name] = (path, record)
 
     trigger_map: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     station_candidates: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -1219,7 +1231,7 @@ def main() -> int:
     evidence_sources = Counter()
     deleted_journal_recipes: set[str] = set()
     perk_context: dict[Path, dict[str, Any]] = {}
-    for _, record in asset_records:
+    for _, record in asset_records():
         props = record.get("Properties") or {}
         display_name = text(props.get("DisplayName"))
         if display_name:
@@ -1229,7 +1241,7 @@ def main() -> int:
             owner = ref_name(record.get("Outer"))
             if owner.startswith("BP_"):
                 actor_display_names[owner] = display_name
-    for path, record in asset_records:
+    for path, record in asset_records():
         if record.get("Type") != "SkillPerkData":
             continue
         props = record.get("Properties") or {}
@@ -1241,7 +1253,7 @@ def main() -> int:
             "package": str(record.get("Package", "")),
         }
 
-    for path, record in asset_records:
+    for path, record in asset_records():
         props = record.get("Properties") or {}
         package = str(record.get("Package", ""))
         display_label = text(props.get("Name"))

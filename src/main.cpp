@@ -93,6 +93,12 @@ std::string WebRoot() {
     return RuntimePaths::WebRoot();
 }
 
+std::string ActivityCatalogPath(const std::string& name) {
+    const std::string generated=WebRoot()+"/"+name;
+    std::ifstream input(generated,std::ios::binary);
+    return input&&input.peek()!=std::ifstream::traits_type::eof()?generated:ZanikRoot()+"/config/"+name;
+}
+
 std::string ConsoleSecret(){const char* raw=std::getenv("DW_CONSOLE_SECRET");return raw?raw:"";}
 std::string AdminCookieName(){
     const char* raw=std::getenv("DW_ADMIN_COOKIE_NAME");
@@ -209,9 +215,9 @@ NpcIconHealth ReadNpcIconHealth() {
     health.compatibility=health.total>0&&health.missing==0?1:-1;return health;
 }
 
-struct SkillIconHealth { int compatibility=0,total=12,missing=0; };
+struct SkillIconHealth { int compatibility=0,total=13,missing=0; };
 SkillIconHealth ReadSkillIconHealth() {
-    static constexpr std::array<const char*,12> names={"agility.png","artisan.png","attack.png","construction.png","cooking.png","farming.png","fishing.png","magic.png","mining.png","ranged.png","runecrafting.png","woodcutting.png"};
+    static constexpr std::array<const char*,13> names={"agility.png","artisan.png","attack.png","construction.png","cooking.png","farming.png","fishing.png","magic.png","mining.png","prayer.png","ranged.png","runecrafting.png","woodcutting.png"};
     SkillIconHealth health;
     for(const char* name:names){std::ifstream input(WebRoot()+"/skills/"+name,std::ios::binary|std::ios::ate);if(!input||input.tellg()<=0||input.tellg()>2*1024*1024)++health.missing;}
     health.compatibility=health.missing==0?1:-1;return health;
@@ -1008,6 +1014,7 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"slowHookEvents\":" + std::to_string(d.slowHookEvents) + "}");
     } else if (path == "/api/player-discovery-diagnostics") {
         auto d = DomEngine::GetPlayerDiscoveryDiagnostics();
+        auto text = DomEngine::GetFTextReadDiagnostics();
         Respond(fd, 200, "application/json; charset=utf-8",
             "{\"syncAttempts\":" + std::to_string(d.syncAttempts) +
             ",\"gameStateValid\":" + std::to_string(d.gameStateValid) +
@@ -1026,6 +1033,10 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"pingCompatibility\":" + std::to_string(d.pingCompatibility) +
             ",\"healthCompatibility\":" + std::to_string(d.healthCompatibility) +
             ",\"skillCompatibility\":" + std::to_string(d.skillCompatibility) +
+            ",\"fTextReadAttempts\":" + std::to_string(text.attempts) +
+            ",\"fTextNullDataRejected\":" + std::to_string(text.nullDataRejected) +
+            ",\"fTextInvalidDataRejected\":" + std::to_string(text.invalidDataRejected) +
+            ",\"fTextSuccessfulReads\":" + std::to_string(text.successfulReads) +
             ",\"readablePingSamples\":" + std::to_string(d.readablePingSamples) +
             ",\"unavailablePingSamples\":" + std::to_string(d.unavailablePingSamples) + "}");
     } else if (path == "/api/lodestone-diagnostics") {
@@ -1576,9 +1587,9 @@ void Run() {
         if(ZanikConfig::PlayerRecipeTracking()&&DomEngine::g_Engine->IsInitialized()&&playerRecipeTrackingAttempted)DomEngine::RefreshPlayerRecipeTrackingCompatibility();
         if(ZanikConfig::PlayerQuestTracking()&&DomEngine::g_Engine->IsInitialized()&&!playerQuestTrackingAttempted){playerQuestTrackingAttempted=true;const bool quests=DomEngine::InitializePlayerQuestTracking(WebRoot()+"/quest-runtime-catalog.tsv",DomEngine::g_Engine->GetModuleBase(),DomEngine::g_Engine->GetModuleEnd());LogMessage(quests?"Player quest tracking compatibility verified":"Player quest tracking unavailable or waiting for quest objects");}
         if(ZanikConfig::PlayerQuestTracking()&&DomEngine::g_Engine->IsInitialized()&&playerQuestTrackingAttempted)DomEngine::RefreshPlayerQuestTrackingCompatibility();
-        if(DomEngine::g_Engine->IsInitialized()&&!playerActivityDiscoveryInitialized&&now>=nextActivityDiscoveryInit){playerActivityDiscoveryInitialized=DomEngine::InitializePlayerActivityDiscovery(ZanikRoot()+"/config/material-first-pickup-catalog.tsv",ZanikRoot()+"/config/player-activity-unlock-catalog.tsv",GameLogPath(),DomEngine::g_Engine->GetModuleBase(),DomEngine::g_Engine->GetModuleEnd());nextActivityDiscoveryInit=now+std::chrono::seconds(5);LogMessage(playerActivityDiscoveryInitialized?"At least one player activity discovery source initialized; per-source compatibility is available in diagnostics":"Player activity discovery sources are not ready; retrying");}
+        if(DomEngine::g_Engine->IsInitialized()&&!playerActivityDiscoveryInitialized&&now>=nextActivityDiscoveryInit){playerActivityDiscoveryInitialized=DomEngine::InitializePlayerActivityDiscovery(ActivityCatalogPath("material-first-pickup-catalog.tsv"),ActivityCatalogPath("player-activity-unlock-catalog.tsv"),GameLogPath(),DomEngine::g_Engine->GetModuleBase(),DomEngine::g_Engine->GetModuleEnd());nextActivityDiscoveryInit=now+std::chrono::seconds(5);LogMessage(playerActivityDiscoveryInitialized?"At least one player activity discovery source initialized; per-source compatibility is available in diagnostics":"Player activity discovery sources are not ready; retrying");}
         if(DomEngine::g_Engine->IsInitialized()&&playerActivityDiscoveryInitialized)DomEngine::RefreshPlayerActivityDiscoveryCompatibility();
-        if(ZanikConfig::AdminActivityTesting()&&DomEngine::g_Engine->IsInitialized()&&!adminActivityTestInitialized&&now>=nextActivityTestInit){adminActivityTestInitialized=DomEngine::InitializeAdminActivityTesting(ZanikRoot()+"/config/material-first-pickup-catalog.tsv",ZanikRoot()+"/config/player-activity-unlock-catalog.tsv",WebRoot()+"/recipe-runtime-catalog.tsv",WebRoot()+"/quest-runtime-catalog.tsv",DomEngine::g_Engine->GetModuleBase(),DomEngine::g_Engine->GetModuleEnd());nextActivityTestInit=now+std::chrono::seconds(5);LogMessage(adminActivityTestInitialized?"Admin recent-activity test laboratory compatibility verified":"Admin recent-activity test laboratory unavailable; retrying");}
+        if(ZanikConfig::AdminActivityTesting()&&DomEngine::g_Engine->IsInitialized()&&!adminActivityTestInitialized&&now>=nextActivityTestInit){adminActivityTestInitialized=DomEngine::InitializeAdminActivityTesting(ActivityCatalogPath("material-first-pickup-catalog.tsv"),ActivityCatalogPath("player-activity-unlock-catalog.tsv"),WebRoot()+"/recipe-runtime-catalog.tsv",WebRoot()+"/quest-runtime-catalog.tsv",DomEngine::g_Engine->GetModuleBase(),DomEngine::g_Engine->GetModuleEnd());nextActivityTestInit=now+std::chrono::seconds(5);LogMessage(adminActivityTestInitialized?"Admin recent-activity test laboratory compatibility verified":"Admin recent-activity test laboratory unavailable; retrying");}
         uintptr_t activeWorld=DomEngine::g_Engine->IsInitialized()?DomEngine::g_Engine->GetWorld():0;
         const bool mainWorldReady=activeWorld&&DomEngine::g_Engine->GetObjectName(activeWorld).find("L_World")!=std::string::npos;
         if(ZanikConfig::ResourceTracking()&&mainWorldReady&&!resourceTrackingInitialized&&now>=nextResourceInit){

@@ -246,17 +246,16 @@ uintptr_t Engine::GetGameState() const {
 }
 
 std::string Engine::ReadFString(uintptr_t address) const {
-    if (!address || !Mem::Readable((void*)address, sizeof(FString))) return "";
-
     FString value = {};
-    memcpy(&value, (void*)address, sizeof(FString));
+    if (!Mem::SafeRead(address, value)) return "";
     if (!value.Data || value.Num <= 1 || value.Num > 8192) return "";
     if (value.Max < value.Num) return "";
 
     size_t bytes = (size_t)value.Num * sizeof(char16_t);
-    if (!Mem::Readable(value.Data, bytes)) return "";
-
-    return Utf16ToUtf8(value.Data, value.Num - 1);
+    std::u16string copy(static_cast<size_t>(value.Num), u'\0');
+    if (!Mem::SafeCopy(reinterpret_cast<uintptr_t>(value.Data), copy.data(), bytes)) return "";
+    if (copy.back() != u'\0') return "";
+    return Utf16ToUtf8(copy.data(), value.Num - 1);
 }
 
 std::string Engine::ReadGuid(uintptr_t address) const {
@@ -462,7 +461,6 @@ std::string Engine::GetPlayerStorageJson(const std::string& characterGuid) const
         else if(IsA(object,"LinkedInventoryComponent"))linkedInventories[actor]=object;
         else if(IsA(object,"InventoryComponent"))inventories[actor]=object;
     }
-    using GetDisplayStringFn=const FString* (*)(const void*);
     using GetSlotCountFn=int (*)(const void*);
     using GetMaxStackSizeFn=int(*)(void*);
     const bool currentFamily=executableSha==umbralHotfixSha||executableSha==latestSha||executableSha==currentSha||executableSha==nextSha||executableSha==candidateSha||executableSha==previewSha;
@@ -478,7 +476,6 @@ std::string Engine::GetPlayerStorageJson(const std::string& characterGuid) const
        std::memcmp(reinterpret_cast<void*>(displayAddress),displaySignature,sizeof(displaySignature))||
        std::memcmp(reinterpret_cast<void*>(emptyAddress),emptySignature,sizeof(emptySignature))||
        std::memcmp(reinterpret_cast<void*>(filledAddress),filledSignature,sizeof(filledSignature)))return "";
-    auto displayString=reinterpret_cast<GetDisplayStringFn>(displayAddress);
     auto getEmptySlots=reinterpret_cast<GetSlotCountFn>(emptyAddress);
     auto getFilledSlots=reinterpret_cast<GetSlotCountFn>(filledAddress);
     std::vector<std::pair<uintptr_t,uintptr_t>> orderedInventories(inventories.begin(),inventories.end());
@@ -516,7 +513,7 @@ std::string Engine::GetPlayerStorageJson(const std::string& characterGuid) const
         out<<",\"items\":[";bool firstItem=true;
         for(int32_t slot=0;slot<num;++slot){uintptr_t item=Mem::ReadPtr(data+uintptr_t(slot)*8);if(!item||!IsA(item,"Item")||!Mem::Readable(reinterpret_cast<void*>(item+0xB0),8))continue;
             uintptr_t itemData=Mem::ReadPtr(item+0xB0);if(!itemData)continue;int32_t quantity=Mem::ReadI32(item+0x58);if(quantity<=0||quantity>1000000)continue;
-            std::string name;const FString* display=displayString(reinterpret_cast<const void*>(itemData+0x68));if(display&&Mem::Readable(display,sizeof(FString)))name=ReadFString(reinterpret_cast<uintptr_t>(display));
+            std::string name=ReadFTextDisplay(itemData+0x68);
             if(name.empty()){name=GetObjectName(itemData);for(char&c:name)if(c=='_')c=' ';}
             std::string itemKey=GetObjectName(itemData);std::string iconKey;for(unsigned char c:itemKey)if(std::isalnum(c)||c=='_'||c=='-')iconKey+=char(c);
             std::uint64_t itemHash=1469598103934665603ULL;auto itemMix=[&](const void*p,size_t n){for(size_t k=0;k<n;++k){itemHash^=reinterpret_cast<const unsigned char*>(p)[k];itemHash*=1099511628211ULL;}};itemMix(id,16);itemMix(&slot,sizeof(slot));itemMix(itemKey.data(),itemKey.size());itemMix(&quantity,sizeof(quantity));char itemId[17]{};std::snprintf(itemId,sizeof(itemId),"%016llx",static_cast<unsigned long long>(itemHash));
@@ -524,7 +521,7 @@ std::string Engine::GetPlayerStorageJson(const std::string& characterGuid) const
             if(!firstItem)out<<',';firstItem=false;++itemCount;out<<"{\"id\":\""<<itemId<<"\",\"slot\":"<<slot<<",\"revision\":\""<<itemId<<"\",\"name\":\""<<escape(name)<<"\",\"quantity\":"<<quantity<<",\"maxStack\":"<<maxStack
                 <<",\"icon\":\"/assets/items/"<<escape(iconKey)<<".png\"}";
         }
-        out<<"],\"slots\":[";for(int32_t slot=0;slot<totalSlots;++slot){if(slot)out<<',';uintptr_t item=slot<num?Mem::ReadPtr(data+uintptr_t(slot)*8):0;if(!item||!IsA(item,"Item")){out<<"null";continue;}uintptr_t itemData=Mem::ReadPtr(item+0xB0);int32_t quantity=Mem::ReadI32(item+0x58);if(!itemData||quantity<=0){out<<"null";continue;}std::string key=GetObjectName(itemData),name;const FString* text=displayString(reinterpret_cast<const void*>(itemData+0x68));if(text&&Mem::Readable(text,sizeof(FString)))name=ReadFString(reinterpret_cast<uintptr_t>(text));if(name.empty()){name=key;for(char&c:name)if(c=='_')c=' ';}std::string iconKey;for(unsigned char c:key)if(std::isalnum(c)||c=='_'||c=='-')iconKey+=char(c);std::uint64_t itemHash=1469598103934665603ULL;auto itemMix=[&](const void*p,size_t n){for(size_t k=0;k<n;++k){itemHash^=reinterpret_cast<const unsigned char*>(p)[k];itemHash*=1099511628211ULL;}};itemMix(id,16);itemMix(&slot,sizeof(slot));itemMix(key.data(),key.size());itemMix(&quantity,sizeof(quantity));char itemId[17]{};std::snprintf(itemId,sizeof(itemId),"%016llx",static_cast<unsigned long long>(itemHash));uintptr_t table=Mem::ReadPtr(itemData),maxFn=table?Mem::ReadPtr(table+0x2D8):0;int maxStack=1;if(maxFn&&Mem::InImage(reinterpret_cast<void*>(maxFn))){int value=reinterpret_cast<GetMaxStackSizeFn>(maxFn)(reinterpret_cast<void*>(itemData));if(value>=1&&value<=1000000)maxStack=value;}out<<"{\"id\":\""<<itemId<<"\",\"slot\":"<<slot<<",\"revision\":\""<<itemId<<"\",\"name\":\""<<escape(name)<<"\",\"quantity\":"<<quantity<<",\"maxStack\":"<<maxStack<<",\"icon\":\"/assets/items/"<<escape(iconKey)<<".png\"}";}out<<"]}";
+        out<<"],\"slots\":[";for(int32_t slot=0;slot<totalSlots;++slot){if(slot)out<<',';uintptr_t item=slot<num?Mem::ReadPtr(data+uintptr_t(slot)*8):0;if(!item||!IsA(item,"Item")){out<<"null";continue;}uintptr_t itemData=Mem::ReadPtr(item+0xB0);int32_t quantity=Mem::ReadI32(item+0x58);if(!itemData||quantity<=0){out<<"null";continue;}std::string key=GetObjectName(itemData),name=ReadFTextDisplay(itemData+0x68);if(name.empty()){name=key;for(char&c:name)if(c=='_')c=' ';}std::string iconKey;for(unsigned char c:key)if(std::isalnum(c)||c=='_'||c=='-')iconKey+=char(c);std::uint64_t itemHash=1469598103934665603ULL;auto itemMix=[&](const void*p,size_t n){for(size_t k=0;k<n;++k){itemHash^=reinterpret_cast<const unsigned char*>(p)[k];itemHash*=1099511628211ULL;}};itemMix(id,16);itemMix(&slot,sizeof(slot));itemMix(key.data(),key.size());itemMix(&quantity,sizeof(quantity));char itemId[17]{};std::snprintf(itemId,sizeof(itemId),"%016llx",static_cast<unsigned long long>(itemHash));uintptr_t table=Mem::ReadPtr(itemData),maxFn=table?Mem::ReadPtr(table+0x2D8):0;int maxStack=1;if(maxFn&&Mem::InImage(reinterpret_cast<void*>(maxFn))){int value=reinterpret_cast<GetMaxStackSizeFn>(maxFn)(reinterpret_cast<void*>(itemData));if(value>=1&&value<=1000000)maxStack=value;}out<<"{\"id\":\""<<itemId<<"\",\"slot\":"<<slot<<",\"revision\":\""<<itemId<<"\",\"name\":\""<<escape(name)<<"\",\"quantity\":"<<quantity<<",\"maxStack\":"<<maxStack<<",\"icon\":\"/assets/items/"<<escape(iconKey)<<".png\"}";}out<<"]}";
     }
     out<<"],\"chestCount\":"<<chestCount<<",\"itemCount\":"<<itemCount<<'}';return out.str();
 }

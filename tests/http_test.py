@@ -84,7 +84,7 @@ try:
 
     with urllib.request.urlopen(base + "/api/diagnostics/player-skills", timeout=3) as response:
         skill_diagnostics = json.loads(response.read())
-        assert skill_diagnostics == {"iconCompatibility": 1, "iconAssets": 12, "missingIconAssets": 0}
+        assert skill_diagnostics == {"iconCompatibility": 1, "iconAssets": 13, "missingIconAssets": 0}
 
     with urllib.request.urlopen(base + "/api/diagnostics/storage-plans", timeout=3) as response:
         plan_diagnostics = json.loads(response.read())

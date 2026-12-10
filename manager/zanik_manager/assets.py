@@ -368,7 +368,12 @@ class AssetExtractor:
             return None
         current = self.current_fingerprints(game_root)
         expected = status.get("fingerprints", {})
-        mismatches = [name for name, value in current.items() if expected.get(name) != value]
+        required = {"gameExecutableSha256", "recipeSha256", "toolLockSha256"}
+        missing_required = sorted(required - set(expected))
+        mismatches = missing_required + [
+            name for name, value in current.items()
+            if name in expected and expected.get(name) != value
+        ]
         incremental = status.get("stage") == "complete"
         unsafe = [name for name in mismatches if name == "toolLockSha256"]
         return {**status, "compatible": not (unsafe if incremental else mismatches),

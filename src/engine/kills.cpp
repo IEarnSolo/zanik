@@ -138,6 +138,7 @@ std::atomic<std::uint64_t> nodestoneRejectedRecords{0};
 std::atomic<std::int64_t> nodestoneLastSuccessfulCollection{0};
 std::atomic<int> labelComponents{0},labelTextProperties{0},labelReadableTexts{0},labelActorOwners{0},labelValidAnchors{0};
 std::atomic<uintptr_t> cachedDungeonRegistry{0};
+std::atomic<std::uint64_t> fTextReadAttempts{0},fTextNullDataRejected{0},fTextInvalidDataRejected{0},fTextSuccessfulReads{0};
 
 uint32_t RotateRight(uint32_t value, unsigned bits) {
     return (value >> bits) | (value << (32 - bits));
@@ -555,12 +556,7 @@ std::string Engine::ReadObjectText(uintptr_t object,const char* propertyName)con
     if(!object||!propertyName)return {};
     if(!activeBuild.fTextDisplayString){BuildCompatibility candidate;if(!LoadCompatibility(ComputeFileSha256("/proc/self/exe"),candidate))return {};activeBuild=std::move(candidate);}
     int32_t offset=FindPropertyOffset(object,propertyName);if(offset<0||offset>0x4000)return {};
-    using GetDisplayStringFn=const FString*(*)(const void*);
-    uintptr_t function=moduleBase+activeBuild.fTextDisplayString;
-    if(function<moduleBase||!Mem::InImage(reinterpret_cast<void*>(function)))return {};
-    auto display=reinterpret_cast<GetDisplayStringFn>(function);
-    const FString* shown=display(reinterpret_cast<const void*>(object+uintptr_t(offset)));
-    return shown&&Mem::Readable(shown,sizeof(FString))?ReadFString(reinterpret_cast<uintptr_t>(shown)):std::string{};
+    return ReadFTextDisplay(object+uintptr_t(offset));
 }
 
 bool ReadMapLabels(std::vector<MapLabelInfo>& out){
@@ -568,9 +564,6 @@ bool ReadMapLabels(std::vector<MapLabelInfo>& out){
     labelComponents=0;labelTextProperties=0;labelReadableTexts=0;labelActorOwners=0;labelValidAnchors=0;
     if(!g_Engine||!g_Engine->IsInitialized()||!g_Engine->IsMapProjectionAvailable()||
        !activeBuild.fTextDisplayString)return false;
-    using GetDisplayStringFn=const FString* (*)(const void*);
-    auto getDisplayString=reinterpret_cast<GetDisplayStringFn>(
-        g_Engine->GetModuleBase()+activeBuild.fTextDisplayString);
     std::unordered_set<std::string> seen;
     int32_t count=g_Engine->GetObjectCount();
     for(int32_t i=0;i<count;++i){
@@ -594,9 +587,7 @@ bool ReadMapLabels(std::vector<MapLabelInfo>& out){
         constexpr uintptr_t RegularToBoldOffset=0x818;
         if(!Mem::Readable(reinterpret_cast<void*>(component+LabelTextOffset),24))continue;
         ++labelTextProperties;
-        const FString* display=getDisplayString(reinterpret_cast<const void*>(component+LabelTextOffset));
-        if(!display||!Mem::Readable(display,sizeof(FString)))continue;
-        std::string text=g_Engine->ReadFString(reinterpret_cast<uintptr_t>(display));
+        std::string text=g_Engine->ReadFTextDisplay(component+LabelTextOffset);
         if(text.empty()||text.size()>128)continue;
         ++labelReadableTexts;
         uintptr_t actor=Mem::ReadPtr(component+Offsets::UObject_Outer);
@@ -646,6 +637,11 @@ MapLabelDiagnostics GetMapLabelDiagnostics(){
             labelActorOwners.load(),labelValidAnchors.load()};
 }
 
+FTextReadDiagnostics GetFTextReadDiagnostics(){
+    return {fTextReadAttempts.load(),fTextNullDataRejected.load(),
+            fTextInvalidDataRejected.load(),fTextSuccessfulReads.load()};
+}
+
 std::string Engine::ResolvePlayerCharacterGuid(uintptr_t actor,const std::vector<PlayerInfo>& players)const{
     if(!actor)return {};
     auto direct=[&](uintptr_t candidate){
@@ -665,16 +661,10 @@ std::string Engine::ResolvePlayerCharacterGuid(uintptr_t actor,const std::vector
 }
 
 std::string Engine::GetEnemyDisplayName(uintptr_t actor)const{
-    using GetDisplayStringFn=const FString* (*)(const void*);
     if(actor&&moduleBase&&Mem::Readable(reinterpret_cast<void*>(actor+0xB10),16)&&
        Mem::ReadPtr(actor+0xB10)){
-        auto getDisplayString=reinterpret_cast<GetDisplayStringFn>(
-            moduleBase+activeBuild.fTextDisplayString);
-        const FString* display=getDisplayString(reinterpret_cast<const void*>(actor+0xB10));
-        if(display&&Mem::Readable(display,sizeof(FString))){
-            std::string value=ReadFString(reinterpret_cast<uintptr_t>(display));
-            if(!value.empty())return value;
-        }
+        std::string value=ReadFTextDisplay(actor+0xB10);
+        if(!value.empty())return value;
     }
     std::string value=GetObjectClassName(actor);
     if(value.rfind("Default__",0)==0)value.erase(0,9);
@@ -697,11 +687,8 @@ std::string Engine::GetMapRegionName(uintptr_t context,const FVector3d& location
     if(offset>0x2000||!Mem::Readable(reinterpret_cast<void*>(region+offset),16)){
         regionLookupState=-3;return {};
     }
-    using GetDisplayStringFn=const FString* (*)(const void*);
-    auto getDisplayString=reinterpret_cast<GetDisplayStringFn>(moduleBase+activeBuild.fTextDisplayString);
-    const FString* display=getDisplayString(reinterpret_cast<const void*>(region+offset));
-    if(!display||!Mem::Readable(display,sizeof(FString))){regionLookupState=-4;return {};}
-    std::string value=ReadFString(reinterpret_cast<uintptr_t>(display));
+    std::string value=ReadFTextDisplay(region+offset);
+    if(value.empty()){regionLookupState=-4;return {};}
     if(!value.empty())regionLookupState=1;
     return value;
 }
@@ -711,10 +698,7 @@ std::string Engine::GetMapRegionObjectName(uintptr_t region)const{
     if(!activeBuild.mapRegionNameOffset||!activeBuild.fTextDisplayString){BuildCompatibility candidate;if(!LoadCompatibility(ComputeFileSha256("/proc/self/exe"),candidate))return {};activeBuild=std::move(candidate);}
     const uintptr_t offset=activeBuild.mapRegionNameOffset;
     if(offset>0x2000||!Mem::Readable(reinterpret_cast<void*>(region+offset),16))return {};
-    using GetDisplayStringFn=const FString* (*)(const void*);
-    auto getDisplayString=reinterpret_cast<GetDisplayStringFn>(moduleBase+activeBuild.fTextDisplayString);
-    const FString* display=getDisplayString(reinterpret_cast<const void*>(region+offset));
-    return display&&Mem::Readable(display,sizeof(FString))?ReadFString(reinterpret_cast<uintptr_t>(display)):std::string{};
+    return ReadFTextDisplay(region+offset);
 }
 
 uintptr_t Engine::GetDungeonAtLocation(uintptr_t context,const FVector3d& location)const{
@@ -737,13 +721,13 @@ uintptr_t Engine::GetDungeonAtLocation(uintptr_t context,const FVector3d& locati
         if(registry)cachedDungeonRegistry.store(registry,std::memory_order_release);
     }
     if(!registry||!Mem::Readable(reinterpret_cast<void*>(registry+0x320),sizeof(FUEArray)))return 0;
-    FUEArray entries{};std::memcpy(&entries,reinterpret_cast<void*>(registry+0x320),sizeof(entries));
+    FUEArray entries{};if(!Mem::SafeRead(registry+0x320,entries))return 0;
     constexpr uintptr_t EntrySize=0xC0;
     if(!entries.Data||entries.Num<=0||entries.Num>4096||
        !Mem::Readable(entries.Data,EntrySize*static_cast<size_t>(entries.Num)))return 0;
     for(int32_t i=0;i<entries.Num;++i){
         uintptr_t entry=reinterpret_cast<uintptr_t>(entries.Data)+EntrySize*static_cast<uintptr_t>(i);
-        double bounds[6]{};std::memcpy(bounds,reinterpret_cast<void*>(entry),sizeof(bounds));
+        double bounds[6]{};if(!Mem::SafeCopy(entry,bounds,sizeof(bounds)))continue;
         if(location.X>bounds[0]&&location.Y>bounds[1]&&location.Z>bounds[2]&&
            location.X<bounds[3]&&location.Y<bounds[4]&&location.Z<bounds[5])return entry;
     }
@@ -754,18 +738,50 @@ std::string Engine::GetDungeonName(uintptr_t dungeon)const{
     if(!dungeon||!activeBuild.dungeonNameOffset)return {};
     uintptr_t text=dungeon+activeBuild.dungeonNameOffset;
     if(!Mem::Readable(reinterpret_cast<void*>(text),24))return {};
+    return ReadFTextDisplay(text);
+}
+
+std::string Engine::ReadFTextDisplay(uintptr_t text)const{
+    ++fTextReadAttempts;
+    if(!activeBuild.fTextDisplayString){
+        BuildCompatibility candidate;
+        if(!LoadCompatibility(ComputeFileSha256("/proc/self/exe"),candidate)){
+            ++fTextInvalidDataRejected;return {};
+        }
+        activeBuild=std::move(candidate);
+    }
+    if(!text){++fTextInvalidDataRejected;return {};}
+    alignas(uintptr_t) std::array<unsigned char,24> textCopy{};
+    if(!Mem::SafeCopy(text,textCopy.data(),textCopy.size())){
+        ++fTextInvalidDataRejected;return {};
+    }
+    uintptr_t textData=0;
+    std::memcpy(&textData,textCopy.data(),sizeof(textData));
+    if(!textData){++fTextNullDataRejected;return {};}
+    uintptr_t textDataVtable=0;
+    if(!Mem::SafeRead(textData,textDataVtable)||!textDataVtable||
+       !Mem::InImage(reinterpret_cast<void*>(textDataVtable))){
+        ++fTextInvalidDataRejected;return {};
+    }
+    const uintptr_t function=moduleBase+activeBuild.fTextDisplayString;
+    if(function<moduleBase||!Mem::InImage(reinterpret_cast<void*>(function))){
+        ++fTextInvalidDataRejected;return {};
+    }
     using GetDisplayStringFn=const FString* (*)(const void*);
-    auto getDisplayString=reinterpret_cast<GetDisplayStringFn>(moduleBase+activeBuild.fTextDisplayString);
-    const FString* display=getDisplayString(reinterpret_cast<const void*>(text));
-    if(!display||!Mem::Readable(display,sizeof(FString)))return {};
-    return ReadFString(reinterpret_cast<uintptr_t>(display));
+    const FString* display=reinterpret_cast<GetDisplayStringFn>(function)(
+        textCopy.data());
+    if(!display){++fTextInvalidDataRejected;return {};}
+    std::string value=ReadFString(reinterpret_cast<uintptr_t>(display));
+    if(value.empty()){++fTextInvalidDataRejected;return {};}
+    ++fTextSuccessfulReads;
+    return value;
 }
 
 std::string Engine::GetDungeonRegionName(uintptr_t context,uintptr_t dungeon)const{
     if(!context||!dungeon||!activeBuild.dungeonEntranceOffset)return {};
     uintptr_t address=dungeon+activeBuild.dungeonEntranceOffset;
     if(!Mem::Readable(reinterpret_cast<void*>(address),sizeof(FVector3d)))return {};
-    FVector3d entrance{};std::memcpy(&entrance,reinterpret_cast<void*>(address),sizeof(entrance));
+    FVector3d entrance{};if(!Mem::SafeRead(address,entrance))return {};
     return GetMapRegionName(context,entrance);
 }
 
@@ -773,7 +789,7 @@ bool Engine::GetDungeonEntrance(uintptr_t dungeon,FVector3d& entrance)const{
     if(!dungeon||!activeBuild.dungeonEntranceOffset)return false;
     uintptr_t address=dungeon+activeBuild.dungeonEntranceOffset;
     if(!Mem::Readable(reinterpret_cast<void*>(address),sizeof(entrance)))return false;
-    std::memcpy(&entrance,reinterpret_cast<void*>(address),sizeof(entrance));
+    if(!Mem::SafeRead(address,entrance))return false;
     return std::isfinite(entrance.X)&&std::isfinite(entrance.Y)&&std::isfinite(entrance.Z);
 }
 

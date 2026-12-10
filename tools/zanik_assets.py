@@ -44,6 +44,8 @@ REQUIRED = (
     "quest-step-locations.json",
     "recipe-unlocks.json",
     "recipe-runtime-catalog.tsv",
+    "material-first-pickup-catalog.tsv",
+    "player-activity-unlock-catalog.tsv",
     "resource-catalog.json",
     "resource-identities.tsv",
     "npc-identities.tsv",
@@ -55,7 +57,19 @@ REQUIRED = (
     "gravestone-icon.png",
     "region-discovery-icon.png",
     "Jancient-Regular.ttf",
+    "skills/agility.png",
+    "skills/artisan.png",
     "skills/attack.png",
+    "skills/construction.png",
+    "skills/cooking.png",
+    "skills/farming.png",
+    "skills/fishing.png",
+    "skills/magic.png",
+    "skills/mining.png",
+    "skills/prayer.png",
+    "skills/ranged.png",
+    "skills/runecrafting.png",
+    "skills/woodcutting.png",
     "quests/main-quest.png",
     "quests/side-quest.png",
 )
@@ -81,6 +95,7 @@ ALLOWED_TOP_LEVEL = {
     "gravestone-icon.png", "region-discovery-icon.png", "Jancient-Regular.ttf", "npc-catalog.json", "plan-items.tsv",
     "quest-catalog.json", "quest-runtime-catalog.tsv", "quest-step-locations.json",
     "recipe-unlocks.json", "recipe-runtime-catalog.tsv", "recipe-runtime-catalog-history.tsv",
+    "material-first-pickup-catalog.tsv", "player-activity-unlock-catalog.tsv",
     "resource-catalog.json", "resource-identities.tsv", "npc-identities.tsv",
 }
 CONTAINER_NAMES = (
@@ -203,6 +218,50 @@ def png_dimensions(path: Path) -> tuple[int, int]:
     return width, height
 
 
+def validate_activity_catalog(path: Path, relative: str) -> tuple[int, list[str]]:
+    specifications = {
+        "material-first-pickup-catalog.tsv": (1, {2, 3}, {"material"}),
+        "player-activity-unlock-catalog.tsv": (2, {8}, {"perk", "spell"}),
+    }
+    schema, fields, kinds = specifications[relative]
+    contents = path.read_text(encoding="utf-8", errors="strict")
+    header, separator, body = contents.partition("\n")
+    match = re.fullmatch(r"# schema=(\d+) count=(\d+) fingerprint=([0-9a-f]{64})", header)
+    errors: list[str] = []
+    if not separator or not match:
+        return 0, [f"activity catalog has an invalid header: {relative}"]
+    if int(match.group(1)) != schema:
+        errors.append(f"activity catalog has an unexpected schema: {relative}")
+    rows = body.splitlines()
+    if any(not row for row in rows):
+        errors.append(f"activity catalog contains an empty record: {relative}")
+    parsed = [row.split("\t") for row in rows if row]
+    if int(match.group(2)) != len(parsed):
+        errors.append(f"activity catalog count does not match its records: {relative}")
+    if hashlib.sha256(body.encode("utf-8")).hexdigest() != match.group(3):
+        errors.append(f"activity catalog fingerprint does not match its records: {relative}")
+    keys: set[str] = set()
+    for row in parsed:
+        if len(row) not in fields or not row[0] or row[0] in keys:
+            errors.append(f"activity catalog contains an invalid or duplicate record: {relative}")
+            continue
+        keys.add(row[0])
+        icon = (row[2] if len(row) == 3 else "") if relative.startswith("material-") else row[4]
+        if ((relative.startswith("player-") or icon)
+                and not re.fullmatch(r"/assets/[A-Za-z0-9_./-]+\.png", icon)):
+            errors.append(f"activity catalog contains an invalid icon reference: {relative}")
+        if relative.startswith("player-"):
+            if row[1] not in kinds or not row[2] or not row[3] or not row[5]:
+                errors.append(f"activity unlock catalog contains invalid metadata: {relative}")
+            try:
+                level = int(row[7])
+            except ValueError:
+                level = -1
+            if level < 0 or level > 200 or (level == 0) != (row[6] == ""):
+                errors.append(f"activity unlock catalog contains an invalid skill requirement: {relative}")
+    return len(parsed), errors
+
+
 def validate_generated(source: Path) -> dict:
     missing_required, missing_optional = classify(source)
     errors: list[str] = []
@@ -291,9 +350,14 @@ def validate_generated(source: Path) -> dict:
                         if not isinstance(actual, int) or actual < minimum:
                             errors.append(f"catalog coverage is below the reviewed minimum: {relative}:{key}={actual} < {minimum}")
             elif path.suffix == ".tsv":
-                first = path.open(encoding="utf-8", errors="strict").readline().rstrip("\r\n")
-                if not first or ("\t" not in first and not first.startswith("#")):
-                    errors.append(f"required TSV has no header or records: {relative}")
+                if relative in {"material-first-pickup-catalog.tsv", "player-activity-unlock-catalog.tsv"}:
+                    count, catalog_errors = validate_activity_catalog(path, relative)
+                    counts[f"{relative}:entries"] = count
+                    errors.extend(catalog_errors)
+                else:
+                    first = path.open(encoding="utf-8", errors="strict").readline().rstrip("\r\n")
+                    if not first or ("\t" not in first and not first.startswith("#")):
+                        errors.append(f"required TSV has no header or records: {relative}")
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             errors.append(f"required asset is invalid: {relative}: {error}")
     if missing_required:

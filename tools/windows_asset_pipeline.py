@@ -23,7 +23,7 @@ except ModuleNotFoundError:  # Imported as tools.* by repository tests.
     from tools.asset_filesystem import extended_path, read_json as read_json_file
 
 
-RECIPE_VERSION = 24
+RECIPE_VERSION = 25
 GAME_EXE = Path("RSDragonwilds/Binaries/Win64/RSDragonwilds-Win64-Shipping.exe")
 EXPORT_CHECKPOINT = "export-checkpoint.json"
 INCREMENTAL_STATE = "incremental-state.json"
@@ -45,7 +45,7 @@ QUEST_BADGE_TARGETS = {
     "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Secondary",
 }
 GENERATION_GROUPS = (
-    "buildings", "plan-items", "npc", "resources", "quests", "item-artwork",
+    "buildings", "plan-items", "npc", "resources", "quests", "materials", "item-artwork",
     "npc-artwork", "resource-artwork", "spell-and-perk-artwork", "skills", "map-icons", "world-map", "font",
     "quest-badges", "recipes", "quest-destinations",
 )
@@ -69,6 +69,7 @@ REVIEWED_LEGACY_GENERATION_RECIPES = {
     "f73f60d29bd033fb05b9ac9a3e2f45b9c32edbbb9a5c1c95fa0874f8dc867f43",  # recipe 22
     "b55a04d10a7c52ac4213b378b48011d23db0d6187e20d5028c64e3c88ceb3d1c",  # recipe 23
     "ecb254cb599b88691de4478e45d83800a73ec09cb6a4d8f89f66cb107adb917b",  # recipe 24
+    "4384810573ff9ccc4c4c07a4ffee2be7706f775729047c7e9c15e597b8fcedcd",  # recipe 25
 }
 RETIRED_FRAGMENT_CRYSTAL_TARGET = \
     "package:RSDragonwilds/Content/Art/UI/NavIcons/T_DR_Icon_Compass_FragmentCrystal"
@@ -86,7 +87,9 @@ GROUP_OUTPUTS = {
     "resources": ("resource-catalog.json", "resource-identities.tsv"),
     "quests": ("quest-catalog.json", "quest-runtime-catalog.tsv"),
     "item-artwork": ("items",), "npc-artwork": ("npcs",),
-    "resource-artwork": ("resources",), "spell-and-perk-artwork": ("spells-and-perks",), "skills": ("skills",),
+    "resource-artwork": ("resources",),
+    "spell-and-perk-artwork": ("spells-and-perks", "player-activity-unlock-catalog.tsv"),
+    "materials": ("material-first-pickup-catalog.tsv",), "skills": ("skills",),
     "map-icons": ("lodestone-icon.png", "nodestone-icon.png", "gravestone-icon.png", "region-discovery-icon.png",
                   "quests/clipboard-icon.png", "quests/objective-arrow-icon.png"),
     "world-map": ("world-map.jpg", "world-map-1024.jpg", "world-map-2048.jpg"), "font": ("Jancient-Regular.ttf",),
@@ -249,6 +252,7 @@ def generation_contracts(scripts: Path, repo: Path, recipe: dict) -> dict[str, s
         "npc": [scripts / "generate_world_catalogs.py"],
         "resources": [scripts / "generate_world_catalogs.py"],
         "quests": [scripts / "generate_quest_catalog.py", repo / "deploy/quest-overrides.json"],
+        "materials": [scripts / "generate_material_activity_catalog.py"],
         "item-artwork": [shared], "npc-artwork": [shared], "resource-artwork": [shared],
         "spell-and-perk-artwork": [shared, scripts / "generate_activity_unlock_catalog.py"],
         "skills": [shared],
@@ -264,6 +268,7 @@ def generation_contracts(scripts: Path, repo: Path, recipe: dict) -> dict[str, s
     count_prefixes = {
         "buildings": ("buildings/",), "npc": ("npc-catalog.",),
         "resources": ("resource-catalog.",), "quests": ("quest-catalog.",),
+        "materials": ("material-first-pickup-catalog.",),
         "recipes": ("recipe-unlocks.",), "quest-destinations": ("quest-step-locations.",),
     }
     result = {}
@@ -355,8 +360,18 @@ def selective_generation_groups(previous_recipe: dict, recipe: dict, prior_state
         and not added_textures
         and not removed_textures
     )
+    reviewed_recipe_25_migration = (
+        legacy_reviewed
+        and current_sha == "4384810573ff9ccc4c4c07a4ffee2be7706f775729047c7e9c15e597b8fcedcd"
+        and prior_recipe_version == 24
+        and recipe.get("schemaVersion") == 25
+        and {**old, "schemaVersion": None} == {**new, "schemaVersion": None}
+        and old_required == new_required
+        and not added_textures
+        and not removed_textures
+    )
     if old != new:
-        dirty.update({"buildings", "plan-items", "npc", "resources", "quests", "recipes",
+        dirty.update({"buildings", "plan-items", "npc", "resources", "quests", "materials", "recipes",
                       "quest-destinations", "item-artwork", "npc-artwork", "resource-artwork", "spell-and-perk-artwork"})
     texture_changes = set(added_textures) | set(removed_textures) | (old_required ^ new_required)
     if texture_changes:
@@ -405,6 +420,11 @@ def selective_generation_groups(previous_recipe: dict, recipe: dict, prior_state
         # world-map generation group. Reuse every catalog and raw export.
         dirty.intersection_update({"world-map"})
         dirty.add("world-map")
+    if reviewed_recipe_25_migration:
+        # Recipe 25 promotes the two Recent Activity catalogues into the
+        # generated bundle and adds the extracted Prayer skill glyph. Every
+        # other recipe-24 output remains byte-for-byte valid.
+        dirty = {"materials", "spell-and-perk-artwork", "skills"}
     return dirty
 
 
@@ -1186,6 +1206,11 @@ def extract(args: argparse.Namespace) -> int:
                                "--web-root", str(web)]
             for group in selected_artwork: artwork_command.extend(["--group", group])
             run(artwork_command, "Resolving " + ", ".join(selected_artwork).replace("-", " "))
+        if "materials" in dirty:
+            run([py, str(scripts / "generate_material_activity_catalog.py"), "--source", str(json_root),
+                 "--icons-root", str(web / "items"),
+                 "--output", str(web / "material-first-pickup-catalog.tsv")],
+                "Generating first-pickup material catalog")
         if "spell-and-perk-artwork" in dirty:
             run([py, str(scripts / "generate_activity_unlock_catalog.py"), "--source", str(json_root),
                  "--output", str(web / "player-activity-unlock-catalog.tsv")],

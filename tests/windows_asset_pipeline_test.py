@@ -331,6 +331,11 @@ with tempfile.TemporaryDirectory() as name:
     recipe19["recipe"]["jsonTargets"] = recipe19["jsonTargets"]
     recipe19["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
     recipe19["recipe"]["jsonTargets"] = pipeline.recipe_snapshot(recipe19["recipe"])["jsonTargets"]
+    recipe24 = by_version[24]
+    recipe24["recipe"]["jsonTargets"] = recipe24["jsonTargets"]
+    recipe25 = by_version[25]
+    recipe25["recipe"]["jsonTargets"] = recipe25["jsonTargets"]
+    recipe25["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
     recipe16["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
     recipe6["recipe"]["jsonTargets"] = recipe6["jsonTargets"]
     recipe7["recipe"]["jsonTargets"] = recipe7["jsonTargets"]
@@ -440,8 +445,18 @@ with tempfile.TemporaryDirectory() as name:
          "contracts": contracts},
         contracts, [], [], True)
     assert dirty == set(), f"recipe-19 target-refresh migration rebuilt generated outputs: {dirty}"
+    dirty = pipeline.selective_generation_groups(
+        recipe24["recipe"], recipe25["recipe"],
+        {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
+         "contracts": {group: "b" * 64 for group in pipeline.GENERATION_GROUPS if group != "materials"}},
+        contracts, [], [], True)
+    assert dirty == {"materials", "spell-and-perk-artwork", "skills"}, (
+        f"recipe-25 activity catalog migration rebuilt unrelated groups: {dirty}")
     assert pipeline.GROUP_OUTPUTS["world-map"] == (
         "world-map.jpg", "world-map-1024.jpg", "world-map-2048.jpg")
+    assert pipeline.GROUP_OUTPUTS["materials"] == ("material-first-pickup-catalog.tsv",)
+    assert pipeline.GROUP_OUTPUTS["spell-and-perk-artwork"] == (
+        "spells-and-perks", "player-activity-unlock-catalog.tsv")
     dirty = pipeline.selective_generation_groups(
         recipe7["recipe"], recipe7["recipe"],
         {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,

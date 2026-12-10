@@ -126,8 +126,10 @@ assert reviewed[0]["catalogCounts"]["buildings/catalog.json:pieces"] == 850
 assert profile["exportCounts"] == {"jsonFiles": 20814, "worldPartitionCells": 2610}
 assert profile["catalogCounts"] == {
     "buildings/catalog.json:pieces": 1142,
+    "material-first-pickup-catalog.tsv:entries": 460,
     "npc-catalog.json:nodes": 3042,
     "npc-catalog.json:types": 175,
+    "player-activity-unlock-catalog.tsv:entries": 234,
     "quest-catalog.json:objectives": 246,
     "quest-catalog.json:quests": 47,
     "quest-step-locations.json:markers": 754,

@@ -724,6 +724,19 @@ class ManagerTests(unittest.TestCase):
                 "schemaVersion": 1, "stage": "mappings", "fingerprints": fingerprints
             }))
             self.assertTrue(extractor.resume_compatibility(work, game)["compatible"])
+            legacy_fingerprints = {
+                key: value for key, value in fingerprints.items()
+                if key != "gameContentSha256"
+            }
+            (work / "extraction-journal.json").write_text(json.dumps({
+                "schemaVersion": 1, "stage": "generating", "fingerprints": legacy_fingerprints
+            }))
+            legacy_status = extractor.resume_compatibility(work, game)
+            self.assertTrue(legacy_status["compatible"])
+            self.assertEqual(legacy_status["mismatches"], [])
+            (work / "extraction-journal.json").write_text(json.dumps({
+                "schemaVersion": 1, "stage": "mappings", "fingerprints": fingerprints
+            }))
             manifest = {"sourceExecutable": {"sha256": fingerprints["gameExecutableSha256"]},
                         "sourceContainers": [{"name": content.name, "size": content.stat().st_size}]}
             bundle = root / "bundle.zip"
@@ -962,7 +975,7 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(contract["compatibilityProfileVersion"], recipe["catalogProfile"]["version"])
         self.assertEqual(contract["extractionRecipeSha256"], hashlib.sha256(
             (ROOT / "asset-tools/extraction-recipes.json").read_bytes()).hexdigest())
-        self.assertEqual(contract["extractionRecipeVersion"], 24)
+        self.assertEqual(contract["extractionRecipeVersion"], 25)
         self.assertNotEqual(contract["extractionRecipeSha256"], recipe12["sha256"])
         stale = asset_contract_presentation({
             "installed": True,

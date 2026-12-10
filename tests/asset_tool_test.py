@@ -7,9 +7,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 from asset_filesystem import extended_path
 REQUIRED = ("buildings/catalog.json", "buildings/catalog.tsv", "npc-catalog.json", "plan-items.tsv",
             "quest-catalog.json", "quest-runtime-catalog.tsv", "quest-step-locations.json",
-            "recipe-unlocks.json", "recipe-runtime-catalog.tsv", "resource-catalog.json",
+            "recipe-unlocks.json", "recipe-runtime-catalog.tsv", "material-first-pickup-catalog.tsv",
+            "player-activity-unlock-catalog.tsv", "resource-catalog.json",
             "resource-identities.tsv", "npc-identities.tsv", "world-map.jpg", "world-map-1024.jpg", "world-map-2048.jpg", "lodestone-icon.png",
-            "nodestone-icon.png", "gravestone-icon.png", "region-discovery-icon.png", "Jancient-Regular.ttf", "skills/attack.png",
+            "nodestone-icon.png", "gravestone-icon.png", "region-discovery-icon.png", "Jancient-Regular.ttf",
+            "skills/agility.png", "skills/artisan.png", "skills/attack.png", "skills/construction.png",
+            "skills/cooking.png", "skills/farming.png", "skills/fishing.png", "skills/magic.png",
+            "skills/mining.png", "skills/prayer.png", "skills/ranged.png", "skills/runecrafting.png",
+            "skills/woodcutting.png",
             "quests/main-quest.png", "quests/side-quest.png")
 
 
@@ -29,7 +34,16 @@ with tempfile.TemporaryDirectory() as name:
             size = 1024 if "1024" in item else (2048 if "2048" in item else 4096)
             path.write_bytes(fake_jpeg(size, size))
         elif path.suffix == ".tsv":
-            path.write_text("# schema=1\tid\n")
+            if item == "material-first-pickup-catalog.tsv":
+                body = "ITEM_Log\tAsh Logs\t/assets/items/ITEM_Log.png\n"
+                path.write_text(f"# schema=1 count=1 fingerprint={hashlib.sha256(body.encode()).hexdigest()}\n{body}")
+                icon = generated / "items/ITEM_Log.png"; icon.parent.mkdir(parents=True, exist_ok=True); icon.write_bytes(b"png")
+            elif item == "player-activity-unlock-catalog.tsv":
+                body = "PerkV2_Attack_Test\tperk\tPerkV2_Attack_Test\tTest\t/assets/spells-and-perks/PerkV2_Attack_Test.png\tT_Test\tSKILL_Attack\t2\n"
+                path.write_text(f"# schema=2 count=1 fingerprint={hashlib.sha256(body.encode()).hexdigest()}\n{body}")
+                icon = generated / "spells-and-perks/PerkV2_Attack_Test.png"; icon.parent.mkdir(parents=True, exist_ok=True); icon.write_bytes(b"png")
+            else:
+                path.write_text("# schema=1\tid\n")
         else:
             shapes = {"buildings/catalog.json": ("pieces", 100), "npc-catalog.json": ("types", 10),
                       "quest-catalog.json": ("quests", 10), "quest-step-locations.json": ("quests", 10),
@@ -65,6 +79,17 @@ with tempfile.TemporaryDirectory() as name:
                     "--generation-provenance-file", str(generation)], check=True, env=env)
     assert hashlib.sha256(first.read_bytes()).digest() == hashlib.sha256(second.read_bytes()).digest()
     subprocess.run([sys.executable, str(TOOL), "validate", "--generated-root", str(generated)], check=True)
+    invalid_activity = root / "invalid-activity"; shutil.copytree(generated, invalid_activity)
+    material_path = invalid_activity / "material-first-pickup-catalog.tsv"
+    material_path.write_text(material_path.read_text().replace("ITEM_Log", "ITEM_Other", 1))
+    rejected_activity = subprocess.run(
+        [sys.executable, str(TOOL), "validate", "--generated-root", str(invalid_activity)], capture_output=True)
+    assert rejected_activity.returncode and b"fingerprint does not match" in rejected_activity.stderr
+    missing_prayer = root / "missing-prayer"; shutil.copytree(generated, missing_prayer)
+    (missing_prayer / "skills/prayer.png").unlink()
+    rejected_prayer = subprocess.run(
+        [sys.executable, str(TOOL), "validate", "--generated-root", str(missing_prayer)], capture_output=True)
+    assert rejected_prayer.returncode and b"skills/prayer.png" in rejected_prayer.stderr
     empty_quests = root / "empty-quests"; shutil.copytree(generated, empty_quests)
     quest_catalog = json.loads((empty_quests / "quest-catalog.json").read_text())
     for quest in quest_catalog["quests"]: quest["objectives"] = []

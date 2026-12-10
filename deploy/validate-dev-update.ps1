@@ -74,8 +74,9 @@ do {
            $resourceDiagnostics.compatibility -eq 1 -and $playerDiagnostics.gameStateValid -eq 1 -and
            $playerRecipeDiagnostics.compatibility -eq 1 -and $playerRecipeDiagnostics.catalogCompatibility -eq 1 -and
            $playerRecipeDiagnostics.progressLayoutCompatibility -eq 1 -and $playerRecipeDiagnostics.queryCompatibility -eq 1 -and
+           $playerRecipeDiagnostics.catalogEntries -eq 1963 -and
            $playerRecipeDiagnostics.catalogEntries -eq $playerRecipeDiagnostics.resolvedEntries -and
-           $questCatalog.quests.Count -gt 0 -and $questDiagnostics.compatibility -eq 1 -and
+           $questCatalog.quests.Count -eq 47 -and $questDiagnostics.compatibility -eq 1 -and
            $questDiagnostics.catalogCompatibility -eq 1 -and $questDiagnostics.componentCompatibility -eq 1 -and
            $questDiagnostics.queryCompatibility -eq 1 -and $questDiagnostics.catalogEntries -eq $questDiagnostics.resolvedEntries -and
            $questDiagnostics.maximumQueryMicroseconds -le 1000 -and $questDiagnostics.slowQueries -eq 0 -and
@@ -84,6 +85,8 @@ do {
            $activityDiagnostics.questStartedCompatibility -eq 1 -and $activityDiagnostics.questProgressedCompatibility -eq 1 -and $activityDiagnostics.questCompletedCompatibility -eq 1 -and
            $activityDiagnostics.regionCompatibility -eq 1 -and $activityDiagnostics.materialCompatibility -eq 1 -and
            $activityDiagnostics.perkCompatibility -eq 1 -and $activityDiagnostics.spellCompatibility -eq 1 -and
+           $activityDiagnostics.materialCatalogEntries -eq 460 -and
+           $activityDiagnostics.resolvedMaterialEntries -eq 460 -and
            ($activityDiagnostics.perkCatalogEntries + $activityDiagnostics.spellCatalogEntries) -eq 234 -and
            $activityDiagnostics.resolvedUnlockEntries -eq 234 -and
            ($players.count -eq 0 -or ($activityDiagnostics.skillLevelCompatibility -eq 1 -and $activityDiagnostics.deathCompatibility -eq 1 -and $activityDiagnostics.compatibility -eq 1)) -and
@@ -93,7 +96,7 @@ do {
               $update.adminActivityTestRegionReplicationCompatibility -eq 1 -and $update.adminActivityTestRegionReplicationWakeFailures -eq 0 -and
               $update.adminActivityTestRegionPropertyDirtyCompatibility -eq 1 -and $update.adminActivityTestRegionPropertyDirtyFailures -eq 0 -and
               $update.adminActivityTestRegionCatalogEntries -eq 31 -and $update.adminActivityTestResolvedRegionCatalogEntries -eq 31)) -and
-           $playerSkillDiagnostics.iconCompatibility -eq 1 -and $playerSkillDiagnostics.iconAssets -eq 12 -and $playerSkillDiagnostics.missingIconAssets -eq 0 -and
+           $playerSkillDiagnostics.iconCompatibility -eq 1 -and $playerSkillDiagnostics.iconAssets -eq 13 -and $playerSkillDiagnostics.missingIconAssets -eq 0 -and
            $planDiagnostics.compatibility -eq 1 -and $planDiagnostics.items -eq 141 -and
            ($players.count -eq 0 -or ($playerRecipeDiagnostics.snapshots -gt 0 -and $playerRecipeDiagnostics.scansCompleted -gt 0)) -and
            $npcCatalog.nodes.Count -gt 0 -and $npcState.states.Count -eq $npcCatalog.nodes.Count -and $npcIconsOk -and
@@ -120,7 +123,7 @@ do {
            $update.adminBuildingUnavailablePieces -eq 0 -and $update.adminBuildingReferences -eq 1159 -and
            $adminDiagnostics.gravestoneCompatibility -eq 1 -and $adminDiagnostics.gravestoneInventoryCompatibility -eq 1 -and $adminDiagnostics.gravestoneRegistryCompatibility -eq 1 -and
            $adminDiagnostics.gravestoneStreamingCompatibility -eq 1 -and $adminDiagnostics.gravestoneRespawnCaptureCompatibility -eq 0 -and $adminDiagnostics.gravestonePersistenceCompatibility -eq 1 -and
-           $update.website -eq $true -and $update.playerSkillIconCompatibility -eq 1 -and $update.playerSkillIconAssets -eq 12 -and $update.playerSkillMissingIconAssets -eq 0 -and $update.adminStoragePlanCatalogCompatibility -eq 1 -and $update.adminStoragePlanCatalogItems -eq 141 -and $update.adminAuthorizationStorage -eq $true -and $update.adminConsoleCompatibility -eq 1 -and
+           $update.website -eq $true -and $update.playerSkillIconCompatibility -eq 1 -and $update.playerSkillIconAssets -eq 13 -and $update.playerSkillMissingIconAssets -eq 0 -and $update.adminStoragePlanCatalogCompatibility -eq 1 -and $update.adminStoragePlanCatalogItems -eq 141 -and $update.adminAuthorizationStorage -eq $true -and $update.adminConsoleCompatibility -eq 1 -and
            $update.adminTeleportCompatibility -eq 1 -and $update.adminStorageCompatibility -eq 1 -and $update.adminGravestoneCompatibility -eq 1 -and
            $update.adminStorageAutofillCompatibility -eq 1 -and $update.adminStorageAutofillNormalizationCompatibility -eq 1 -and
            $update.adminStorageAutofillDestructionCompatibility -eq 1 -and $update.adminStorageAutofillDestructionDrops -eq 0 -and $update.adminStorageAutofillDestructionFailures -eq 0 -and

@@ -1,15 +1,34 @@
-# schema=1 count=393 fingerprint=e5594e48afc7ea2f27ad394ecaa560d5d55956dd0e31352e0f12eb77245e4db2
-ITEM_Activity_PostBox_FH_EmberwoodVillage	Letter	/assets/items/ITEM_Activity_PostBox_FH_EmberwoodVillage.png
-ITEM_Activity_PostBox_FH_FallenGates	Letter	/assets/items/ITEM_Activity_PostBox_FH_FallenGates.png
-ITEM_Activity_PostBox_FH_FountainRuins	Letter	/assets/items/ITEM_Activity_PostBox_FH_FountainRuins.png
-ITEM_Activity_PostBox_FH_Gatehouse	Letter	/assets/items/ITEM_Activity_PostBox_FH_Gatehouse.png
-ITEM_Activity_PostBox_FH_ImarusTower	Letter	/assets/items/ITEM_Activity_PostBox_FH_ImarusTower.png
-ITEM_Activity_PostBox_FH_KeepEntrance	Letter	/assets/items/ITEM_Activity_PostBox_FH_KeepEntrance.png
-ITEM_Activity_PostBox_FH_MinersCottage	Letter	/assets/items/ITEM_Activity_PostBox_FH_MinersCottage.png
-ITEM_Activity_PostBox_FH_PostiePete	Letter	/assets/items/ITEM_Activity_PostBox_FH_PostiePete.png
-ITEM_Activity_PostBox_FH_StandingStones	Letter	/assets/items/ITEM_Activity_PostBox_FH_StandingStones.png
-ITEM_Activity_PostBox_FH_WillgroveRuins	Letter	/assets/items/ITEM_Activity_PostBox_FH_WillgroveRuins.png
-ITEM_Activity_PostBox_FH_WitheredRuins	Letter	/assets/items/ITEM_Activity_PostBox_FH_WitheredRuins.png
+# schema=1 count=460 fingerprint=8e49c98df65cc7731058d79d79c59dd851d0be2401c557ae150f97569eb9b328
+ITEM_Activity_PostBox_DR_Bastion	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Bastion.png
+ITEM_Activity_PostBox_DR_Cathedral	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Cathedral.png
+ITEM_Activity_PostBox_DR_Courtyard	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Courtyard.png
+ITEM_Activity_PostBox_DR_Garrison	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Garrison.png
+ITEM_Activity_PostBox_DR_Gate	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Gate.png
+ITEM_Activity_PostBox_DR_GrandHall	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_GrandHall.png
+ITEM_Activity_PostBox_DR_Library	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Library.png
+ITEM_Activity_PostBox_DR_Menagerie	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Menagerie.png
+ITEM_Activity_PostBox_DR_Nexus	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Nexus.png
+ITEM_Activity_PostBox_DR_Pastures	Dowdun Reach Letter	/assets/items/ITEM_Activity_PostBox_DR_Pastures.png
+ITEM_Activity_PostBox_FH_EmberwoodVillage	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_EmberwoodVillage.png
+ITEM_Activity_PostBox_FH_FallenGates	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_FallenGates.png
+ITEM_Activity_PostBox_FH_FountainRuins	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_FountainRuins.png
+ITEM_Activity_PostBox_FH_Gatehouse	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_Gatehouse.png
+ITEM_Activity_PostBox_FH_ImarusTower	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_ImarusTower.png
+ITEM_Activity_PostBox_FH_KeepEntrance	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_KeepEntrance.png
+ITEM_Activity_PostBox_FH_MinersCottage	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_MinersCottage.png
+ITEM_Activity_PostBox_FH_PostiePete	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_PostiePete.png
+ITEM_Activity_PostBox_FH_StandingStones	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_StandingStones.png
+ITEM_Activity_PostBox_FH_WillgroveRuins	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_WillgroveRuins.png
+ITEM_Activity_PostBox_FH_WitheredRuins	Fellhollow Letter	/assets/items/ITEM_Activity_PostBox_FH_WitheredRuins.png
+ITEM_Activity_PostBox_UmS_BurningSpire	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_BurningSpire.png
+ITEM_Activity_PostBox_UmS_CentralOasis	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_CentralOasis.png
+ITEM_Activity_PostBox_UmS_KalphiteNest	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_KalphiteNest.png
+ITEM_Activity_PostBox_UmS_KalphitePyramid	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_KalphitePyramid.png
+ITEM_Activity_PostBox_UmS_LavaPyramid	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_LavaPyramid.png
+ITEM_Activity_PostBox_UmS_ManafemRuins	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_ManafemRuins.png
+ITEM_Activity_PostBox_UmS_NightmareCrucible	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_NightmareCrucible.png
+ITEM_Activity_PostBox_UmS_OasisCamp	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_OasisCamp.png
+ITEM_Activity_PostBox_UmS_UzzerPyramid	Umbral Sands Letter	/assets/items/ITEM_Activity_PostBox_UmS_UzzerPyramid.png
 ITEM_Artifact_Granite_Maul_Blueprints	Granite Maul Blueprints	/assets/items/ITEM_Artifact_Granite_Maul_Blueprints.png
 ITEM_Consumable_Cabbage_Burnt	Burnt Cabbage	/assets/items/ITEM_Consumable_Cabbage_Burnt.png
 ITEM_Consumable_Fruit_Cadavaberry	Cadavaberries	/assets/items/ITEM_Consumable_Fruit_Cadavaberry.png
@@ -19,6 +38,7 @@ ITEM_Consumable_Fruit_Dwellberry	Dwellberries	/assets/items/ITEM_Consumable_Frui
 ITEM_Consumable_Fruit_Dwellberry_Burnt	Burnt Dwellberries	/assets/items/ITEM_Consumable_Fruit_Dwellberry_Burnt.png
 ITEM_Consumable_Fruit_Redberry	Redberries	/assets/items/ITEM_Consumable_Fruit_Redberry.png
 ITEM_Consumable_Water_Cactus	Cactus Water	/assets/items/ITEM_Consumable_Water_Cactus.png
+ITEM_Currency_PenguinCoin	Penguin Coin	/assets/items/ITEM_Currency_PenguinCoin.png
 ITEM_Currency_SoulFragment	Soul Fragment	/assets/items/ITEM_Currency_SoulFragment.png
 ITEM_Fuel_Resources_Charcoal	Charcoal	/assets/items/ITEM_Fuel_Resources_Charcoal.png
 ITEM_Fuel_Resources_Fuel_Pellet	Fuel Pellet	/assets/items/ITEM_Fuel_Resources_Fuel_Pellet.png
@@ -28,6 +48,7 @@ ITEM_Herb_Kwuarm	Kwuarm	/assets/items/ITEM_Herb_Kwuarm.png
 ITEM_Herb_Marrentill	Marrentill	/assets/items/ITEM_Herb_Marrentill.png
 ITEM_Herb_Plant_Bulb_Shocking	Shocking Plant Bulb	/assets/items/ITEM_Herb_Plant_Bulb_Shocking.png
 ITEM_Herb_Poison_Ichor	Poison Ichor	/assets/items/ITEM_Herb_Poison_Ichor.png
+ITEM_Herb_Ranarr	Ranarr Weed	/assets/items/ITEM_Herb_Ranarr.png
 ITEM_Herb_Snapdragon	Snapdragon	/assets/items/ITEM_Herb_Snapdragon.png
 ITEM_Herb_Toadflax	Toadflax	/assets/items/ITEM_Herb_Toadflax.png
 ITEM_Masterworks_Challenge_Horn	Challenge Horn	/assets/items/ITEM_Masterworks_Challenge_Horn.png
@@ -93,10 +114,14 @@ ITEM_Resources_Agility_Warped_Feathers	Warped Feathers	/assets/items/ITEM_Resour
 ITEM_Resources_Alpha_Leather	Dire Wolf Leather	/assets/items/ITEM_Resources_Alpha_Leather.png
 ITEM_Resources_Alpha_Wolf_Skin	Dire Wolf Hide	/assets/items/ITEM_Resources_Alpha_Wolf_Skin.png
 ITEM_Resources_AnimaInfusedBark	Anima-infused Bark	/assets/items/ITEM_Resources_AnimaInfusedBark.png
-ITEM_Resources_AnimalBone	Animal Bone	/assets/items/ITEM_Resources_AnimalBone.png
+ITEM_Resources_AnimalBone	Bones	/assets/items/ITEM_Resources_AnimalBone.png
 ITEM_Resources_Animal_Hide	Animal Hide	/assets/items/ITEM_Resources_Animal_Hide.png
 ITEM_Resources_Animal_Horn	Antler	/assets/items/ITEM_Resources_Animal_Horn.png
+ITEM_Resources_AromaticOil	Aromatic Oil	/assets/items/ITEM_Resources_AromaticOil.png
 ITEM_Resources_Artifact_Garou	Garou Artefact	/assets/items/ITEM_Resources_Artifact_Garou.png
+ITEM_Resources_Ashes	Ashes	/assets/items/ITEM_Resources_Ashes.png
+ITEM_Resources_Ashes_Burnt	Burnt Ashes	/assets/items/ITEM_Resources_Ashes_Burnt.png
+ITEM_Resources_Ashes_Infernal	Infernal Ashes	/assets/items/ITEM_Resources_Ashes_Infernal.png
 ITEM_Resources_Bar_Runite	Rune Bar	/assets/items/ITEM_Resources_Bar_Runite.png
 ITEM_Resources_Bark_Hollow	Hollow Bark	/assets/items/ITEM_Resources_Bark_Hollow.png
 ITEM_Resources_BlackLimbs	Black Crossbow Limbs	/assets/items/ITEM_Resources_BlackLimbs.png
@@ -107,8 +132,12 @@ ITEM_Resources_BluriteBar	Blurite Bar	/assets/items/ITEM_Resources_BluriteBar.pn
 ITEM_Resources_BluriteLimbs	Blurite Crossbow Limbs	/assets/items/ITEM_Resources_BluriteLimbs.png
 ITEM_Resources_BluriteOre	Blurite Ore	/assets/items/ITEM_Resources_BluriteOre.png
 ITEM_Resources_Bone_Undead	Undead Bone	/assets/items/ITEM_Resources_Bone_Undead.png
+ITEM_Resources_Bones_Big	Big Bones	/assets/items/ITEM_Resources_Bones_Big.png
 ITEM_Resources_Bones_CorruptedBonemeal	Corrupted Bonemeal	/assets/items/ITEM_Resources_Bones_CorruptedBonemeal.png
 ITEM_Resources_Bones_CorruptedBones	Corrupted Bones	/assets/items/ITEM_Resources_Bones_CorruptedBones.png
+ITEM_Resources_Bones_Dragon	Dragon Bones	/assets/items/ITEM_Resources_Bones_Dragon.png
+ITEM_Resources_Bones_Dragon_Superior	Superior Dragon Bones	/assets/items/ITEM_Resources_Bones_Dragon_Superior.png
+ITEM_Resources_Bones_Titan	Titan Bones	/assets/items/ITEM_Resources_Bones_Titan.png
 ITEM_Resources_BronzeBar	Bronze Bar	/assets/items/ITEM_Resources_BronzeBar.png
 ITEM_Resources_BronzeLimbs	Bronze Crossbow Limbs	/assets/items/ITEM_Resources_BronzeLimbs.png
 ITEM_Resources_Cabbage	Cabbage	/assets/items/ITEM_Resources_Cabbage.png
@@ -118,8 +147,8 @@ ITEM_Resources_Clay_Decoration	Clay Decoration	/assets/items/ITEM_Resources_Clay
 ITEM_Resources_Clay_Decoration_Unfired	Clay Decoration (Unfired)	/assets/items/ITEM_Resources_Clay_Decoration_Unfired.png
 ITEM_Resources_Clay_Mould	Clay Mould	/assets/items/ITEM_Resources_Clay_Mould.png
 ITEM_Resources_Clay_Mould_Unfired	Clay Mould (Unfired)	/assets/items/ITEM_Resources_Clay_Mould_Unfired.png
-ITEM_Resources_Clay_Slab	Resources Clay Slab	/assets/items/ITEM_Resources_Clay_Slab.png
-ITEM_Resources_Clay_Slab_Unfired	Resources Clay Slab Unfired	/assets/items/ITEM_Resources_Clay_Slab_Unfired.png
+ITEM_Resources_Clay_Slab	Resources Clay Slab
+ITEM_Resources_Clay_Slab_Unfired	Resources Clay Slab Unfired
 ITEM_Resources_Clay_Vessel	Clay Vessel	/assets/items/ITEM_Resources_Clay_Vessel.png
 ITEM_Resources_Clay_Vessel_Unfired	Clay Vessel (Unfired)	/assets/items/ITEM_Resources_Clay_Vessel_Unfired.png
 ITEM_Resources_Cloth_Desert	Desert Cloth	/assets/items/ITEM_Resources_Cloth_Desert.png
@@ -150,10 +179,29 @@ ITEM_Resources_DragonsHeart	The Radiant's Heart	/assets/items/ITEM_Resources_Dra
 ITEM_Resources_Ectoplasm	Ectoplasm	/assets/items/ITEM_Resources_Ectoplasm.png
 ITEM_Resources_Egg	Egg	/assets/items/ITEM_Resources_Egg.png
 ITEM_Resources_Elder_Curiosities	Elder Curiosities	/assets/items/ITEM_Resources_Elder_Curiosities.png
+ITEM_Resources_ElegantOil	Elegant Oil	/assets/items/ITEM_Resources_ElegantOil.png
+ITEM_Resources_Elixir	Elixir	/assets/items/ITEM_Resources_Elixir.png
+ITEM_Resources_Elixir_Holy	Holy Elixir	/assets/items/ITEM_Resources_Elixir_Holy.png
 ITEM_Resources_Emerald	Emerald	/assets/items/ITEM_Resources_Emerald.png
-ITEM_Resources_Emerald_Deleted	Resources Emerald Deleted	/assets/items/ITEM_Resources_Emerald_Deleted.png
+ITEM_Resources_Emerald_Deleted	Resources Emerald Deleted
+ITEM_Resources_Ensouled_Ashes_Demon	Ensouled Demon Ashes	/assets/items/ITEM_Resources_Ensouled_Ashes_Demon.png
+ITEM_Resources_Ensouled_Ashes_Kalphite	Ensouled Kalphite Ashes	/assets/items/ITEM_Resources_Ensouled_Ashes_Kalphite.png
+ITEM_Resources_Ensouled_Ashes_KotHaar	Ensouled KotHaar Ashes	/assets/items/ITEM_Resources_Ensouled_Ashes_KotHaar.png
+ITEM_Resources_Ensouled_Bones_Cow	Ensouled Cow Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Cow.png
+ITEM_Resources_Ensouled_Bones_Dragon_Black	Ensouled Black Dragon Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Dragon_Black.png
+ITEM_Resources_Ensouled_Bones_Dragon_Blue	Ensouled Blue Dragon Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Dragon_Blue.png
+ITEM_Resources_Ensouled_Bones_Dragon_Green	Ensouled Green Dragon Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Dragon_Green.png
+ITEM_Resources_Ensouled_Bones_Dragon_Red	Ensouled Red Dragon Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Dragon_Red.png
+ITEM_Resources_Ensouled_Bones_Garou	Ensouled Garou Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Garou.png
+ITEM_Resources_Ensouled_Bones_Goblin	Ensouled Goblin Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Goblin.png
+ITEM_Resources_Ensouled_Bones_Rat_King	Ensouled Rat King Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Rat_King.png
+ITEM_Resources_Ensouled_Bones_Skeleton	Ensouled Skeleton Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Skeleton.png
+ITEM_Resources_Ensouled_Bones_Thane	Ensouled Thane Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Thane.png
+ITEM_Resources_Ensouled_Bones_Zamorakian	Ensouled Zamorakian Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Zamorakian.png
+ITEM_Resources_Ensouled_Bones_Zogre	Ensouled Zogre Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Zogre.png
+ITEM_Resources_Ensouled_Bones_Zombie	Ensouled Zombie Bone	/assets/items/ITEM_Resources_Ensouled_Bones_Zombie.png
 ITEM_Resources_Essence_Cursed	Cursed Essence	/assets/items/ITEM_Resources_Essence_Cursed.png
-ITEM_Resources_Fang	Small Animal Fang	/assets/items/ITEM_Resources_Fang.png
+ITEM_Resources_Fang	Small Bones	/assets/items/ITEM_Resources_Fang.png
 ITEM_Resources_Feathers	Feathers	/assets/items/ITEM_Resources_Feathers.png
 ITEM_Resources_Fibers_Cactus	Cactus Fibres	/assets/items/ITEM_Resources_Fibers_Cactus.png
 ITEM_Resources_Fibres_Mystic	Mystic Fibres	/assets/items/ITEM_Resources_Fibres_Mystic.png
@@ -161,8 +209,11 @@ ITEM_Resources_Fibres_Vis	Vis Fibres	/assets/items/ITEM_Resources_Fibres_Vis.png
 ITEM_Resources_FireOil	Fire Oil	/assets/items/ITEM_Resources_FireOil.png
 ITEM_Resources_Fish_Raw_Anchovies	Raw Anchovies	/assets/items/ITEM_Resources_Fish_Raw_Anchovies.png
 ITEM_Resources_Fish_Raw_ArmouredCatfish	Raw Armoured Catfish	/assets/items/ITEM_Resources_Fish_Raw_ArmouredCatfish.png
+ITEM_Resources_Fish_Raw_ArmouredCatfish_ReelDowner	Inconsolable Catfish	/assets/items/ITEM_Resources_Fish_Raw_ArmouredCatfish_ReelDowner.png
 ITEM_Resources_Fish_Raw_Beltfish	Raw Beltfish	/assets/items/ITEM_Resources_Fish_Raw_Beltfish.png
+ITEM_Resources_Fish_Raw_Beltfish_ReelDowner	Bawling Beltfish	/assets/items/ITEM_Resources_Fish_Raw_Beltfish_ReelDowner.png
 ITEM_Resources_Fish_Raw_DesertSole	Raw Desert Sole	/assets/items/ITEM_Resources_Fish_Raw_DesertSole.png
+ITEM_Resources_Fish_Raw_DesertSole_ReelDowner	Depressed Desert Sole	/assets/items/ITEM_Resources_Fish_Raw_DesertSole_ReelDowner.png
 ITEM_Resources_Fish_Raw_GiantKrill	Raw Giant Krill	/assets/items/ITEM_Resources_Fish_Raw_GiantKrill.png
 ITEM_Resources_Fish_Raw_Herring	Raw Herring	/assets/items/ITEM_Resources_Fish_Raw_Herring.png
 ITEM_Resources_Fish_Raw_InfernalEel	Raw Infernal Eel	/assets/items/ITEM_Resources_Fish_Raw_InfernalEel.png
@@ -170,8 +221,11 @@ ITEM_Resources_Fish_Raw_Lobster	Raw Lobster	/assets/items/ITEM_Resources_Fish_Ra
 ITEM_Resources_Fish_Raw_Monkfish	Raw Monkfish	/assets/items/ITEM_Resources_Fish_Raw_Monkfish.png
 ITEM_Resources_Fish_Raw_Pristine_Anchovies	Pristine Anchovies	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Anchovies.png
 ITEM_Resources_Fish_Raw_Pristine_ArmouredCatfish	Pristine Armoured Catfish	/assets/items/ITEM_Resources_Fish_Raw_Pristine_ArmouredCatfish.png
+ITEM_Resources_Fish_Raw_Pristine_ArmouredCatfish_ReelDowner	Pristine Inconsolable Catfish	/assets/items/ITEM_Resources_Fish_Raw_Pristine_ArmouredCatfish_ReelDowner.png
 ITEM_Resources_Fish_Raw_Pristine_Beltfish	Pristine Beltfish	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Beltfish.png
+ITEM_Resources_Fish_Raw_Pristine_Beltfish_ReelDowner	Pristine Bawling Beltfish.	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Beltfish_ReelDowner.png
 ITEM_Resources_Fish_Raw_Pristine_DesertSole	Pristine Desert Sole	/assets/items/ITEM_Resources_Fish_Raw_Pristine_DesertSole.png
+ITEM_Resources_Fish_Raw_Pristine_DesertSole_ReelDowner	Pristine Depressed Desert Sole.	/assets/items/ITEM_Resources_Fish_Raw_Pristine_DesertSole_ReelDowner.png
 ITEM_Resources_Fish_Raw_Pristine_GiantKrill	Pristine Giant Krill	/assets/items/ITEM_Resources_Fish_Raw_Pristine_GiantKrill.png
 ITEM_Resources_Fish_Raw_Pristine_Herring	Pristine Herring	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Herring.png
 ITEM_Resources_Fish_Raw_Pristine_InfernalEel	Pristine Infernal Eel	/assets/items/ITEM_Resources_Fish_Raw_Pristine_InfernalEel.png
@@ -179,12 +233,14 @@ ITEM_Resources_Fish_Raw_Pristine_Lobster	Pristine Lobster	/assets/items/ITEM_Res
 ITEM_Resources_Fish_Raw_Pristine_Monkfish	Pristine Monkfish	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Monkfish.png
 ITEM_Resources_Fish_Raw_Pristine_Salmon	Pristine Salmon	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Salmon.png
 ITEM_Resources_Fish_Raw_Pristine_Sardine	Pristine Sardine	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Sardine.png
+ITEM_Resources_Fish_Raw_Pristine_Sardine_ReelDowner	Pristine Snivelling Sardine	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Sardine_ReelDowner.png
 ITEM_Resources_Fish_Raw_Pristine_Shrimp	Pristine Shrimp	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Shrimp.png
 ITEM_Resources_Fish_Raw_Pristine_Trout	Pristine Trout	/assets/items/ITEM_Resources_Fish_Raw_Pristine_Trout.png
 ITEM_Resources_Fish_Raw_Pristine_UndeadBass	Pristine Undead Bass	/assets/items/ITEM_Resources_Fish_Raw_Pristine_UndeadBass.png
 ITEM_Resources_Fish_Raw_Pristine_UndeadEel	Pristine Undead Eel	/assets/items/ITEM_Resources_Fish_Raw_Pristine_UndeadEel.png
 ITEM_Resources_Fish_Raw_Salmon	Raw Salmon	/assets/items/ITEM_Resources_Fish_Raw_Salmon.png
 ITEM_Resources_Fish_Raw_Sardine	Raw Sardine	/assets/items/ITEM_Resources_Fish_Raw_Sardine.png
+ITEM_Resources_Fish_Raw_Sardine_ReelDowner	Snivelling Sardine	/assets/items/ITEM_Resources_Fish_Raw_Sardine_ReelDowner.png
 ITEM_Resources_Fish_Raw_Shrimp	Raw Shrimp	/assets/items/ITEM_Resources_Fish_Raw_Shrimp.png
 ITEM_Resources_Fish_Raw_Trout	Raw Trout	/assets/items/ITEM_Resources_Fish_Raw_Trout.png
 ITEM_Resources_Fish_Raw_UndeadBass	Raw Undead Bass	/assets/items/ITEM_Resources_Fish_Raw_UndeadBass.png
@@ -215,8 +271,12 @@ ITEM_Resources_Ground_Wheat	Bag of Flour	/assets/items/ITEM_Resources_Ground_Whe
 ITEM_Resources_Gypsum	Gypsum	/assets/items/ITEM_Resources_Gypsum.png
 ITEM_Resources_Heart_Withered	Withered Heart	/assets/items/ITEM_Resources_Heart_Withered.png
 ITEM_Resources_Hide_Dragon_Black	Black Dragon Hide	/assets/items/ITEM_Resources_Hide_Dragon_Black.png
+ITEM_Resources_HolyWater	Holy Water	/assets/items/ITEM_Resources_HolyWater.png
 ITEM_Resources_Ichor_Kalphite	Kalphite Ichor	/assets/items/ITEM_Resources_Ichor_Kalphite.png
 ITEM_Resources_Imaru_Head	Imaru's Head	/assets/items/ITEM_Resources_Imaru_Head.png
+ITEM_Resources_IncenseStick	Incense Sticks	/assets/items/ITEM_Resources_IncenseStick.png
+ITEM_Resources_IncenseStick_Aromatic	Aromatic Incense Sticks	/assets/items/ITEM_Resources_IncenseStick_Aromatic.png
+ITEM_Resources_IncenseStick_Elegant	Elegant Incense Sticks	/assets/items/ITEM_Resources_IncenseStick_Elegant.png
 ITEM_Resources_IronBar	Iron Bar	/assets/items/ITEM_Resources_IronBar.png
 ITEM_Resources_IronLimbs	Iron Crossbow Limbs	/assets/items/ITEM_Resources_IronLimbs.png
 ITEM_Resources_IronOre	Iron Ore	/assets/items/ITEM_Resources_IronOre.png
@@ -226,6 +286,7 @@ ITEM_Resources_Key_NC_UmS_02	Crucible Engram of Betrayal	/assets/items/ITEM_Reso
 ITEM_Resources_Key_NC_UmS_03	Crucible Engram of the Hounded	/assets/items/ITEM_Resources_Key_NC_UmS_03.png
 ITEM_Resources_Key_NC_UmS_04	Crucible Engram of Humiliation	/assets/items/ITEM_Resources_Key_NC_UmS_04.png
 ITEM_Resources_Kuldra	Kuldra's Head	/assets/items/ITEM_Resources_Kuldra.png
+ITEM_Resources_LULimbs	Disgleiried Crossbow Limbs	/assets/items/ITEM_Resources_LULimbs.png
 ITEM_Resources_Large_Animal_Horn	Ram Horn	/assets/items/ITEM_Resources_Large_Animal_Horn.png
 ITEM_Resources_Leather	Leather	/assets/items/ITEM_Resources_Leather.png
 ITEM_Resources_Leather_Cursed	Cursed Leather	/assets/items/ITEM_Resources_Leather_Cursed.png
@@ -239,7 +300,7 @@ ITEM_Resources_Leather_HardLeather	Hard Leather	/assets/items/ITEM_Resources_Lea
 ITEM_Resources_Leather_Scorch	Scorch Leather	/assets/items/ITEM_Resources_Leather_Scorch.png
 ITEM_Resources_Leather_Scraps_Draconic	Draconic Leather Scraps	/assets/items/ITEM_Resources_Leather_Scraps_Draconic.png
 ITEM_Resources_Leather_Scraps_Hard	Hard Leather Scraps	/assets/items/ITEM_Resources_Leather_Scraps_Hard.png
-ITEM_Resources_Leather_Snake	Snake Leather	/assets/items/ITEM_Resources_Leather_Snake.png
+ITEM_Resources_Leather_Snake	Snake Leather
 ITEM_Resources_Limestone	Limestone	/assets/items/ITEM_Resources_Limestone.png
 ITEM_Resources_Maple_Sap	Maple Sap	/assets/items/ITEM_Resources_Maple_Sap.png
 ITEM_Resources_Meat_Bestial	Raw Bestial Meat	/assets/items/ITEM_Resources_Meat_Bestial.png
@@ -247,6 +308,7 @@ ITEM_Resources_Meat_Bird	Raw Bird Meat	/assets/items/ITEM_Resources_Meat_Bird.pn
 ITEM_Resources_Meat_Farm	Raw Farm Meat	/assets/items/ITEM_Resources_Meat_Farm.png
 ITEM_Resources_Meat_Game	Raw Game Meat	/assets/items/ITEM_Resources_Meat_Game.png
 ITEM_Resources_Meat_Undead	Undead Meat	/assets/items/ITEM_Resources_Meat_Undead.png
+ITEM_Resources_Mineral_LU_Crystals	Harmonised Crystal	/assets/items/ITEM_Resources_Mineral_LU_Crystals.png
 ITEM_Resources_MithrilBar	Mithril Bar	/assets/items/ITEM_Resources_MithrilBar.png
 ITEM_Resources_MithrilLimbs	Mithril Crossbow Limbs	/assets/items/ITEM_Resources_MithrilLimbs.png
 ITEM_Resources_MithrilOre	Mithril Ore	/assets/items/ITEM_Resources_MithrilOre.png
@@ -270,7 +332,6 @@ ITEM_Resources_Refined_Obsidian	Refined Obsidian	/assets/items/ITEM_Resources_Re
 ITEM_Resources_Residue_Discordent	Discordant Residue	/assets/items/ITEM_Resources_Residue_Discordent.png
 ITEM_Resources_Ruby	Ruby	/assets/items/ITEM_Resources_Ruby.png
 ITEM_Resources_RuneLimbs	Rune Crossbow Limbs	/assets/items/ITEM_Resources_RuneLimbs.png
-ITEM_Resources_RuniteBar	Rune Bar	/assets/items/ITEM_Resources_RuniteBar.png
 ITEM_Resources_SacredOil	Sacred Oil	/assets/items/ITEM_Resources_SacredOil.png
 ITEM_Resources_Salvage_BlackMetal	Black Salvage Pile	/assets/items/ITEM_Resources_Salvage_BlackMetal.png
 ITEM_Resources_Salvage_Bronze	Bronze Salvage Pile	/assets/items/ITEM_Resources_Salvage_Bronze.png
@@ -299,7 +360,8 @@ ITEM_Resources_Skin_Dragon_Red_Lesser	Red Dragon Hide	/assets/items/ITEM_Resourc
 ITEM_Resources_Skin_Dragonwolf	Dragonwolf Hide	/assets/items/ITEM_Resources_Skin_Dragonwolf.png
 ITEM_Resources_Skin_Fleece	Fleece	/assets/items/ITEM_Resources_Skin_Fleece.png
 ITEM_Resources_Skin_Scraps	Animal Hide Scraps	/assets/items/ITEM_Resources_Skin_Scraps.png
-ITEM_Resources_Skin_Snake	Snake Skin	/assets/items/ITEM_Resources_Skin_Snake.png
+ITEM_Resources_Skin_Snake	Snake Skin
+ITEM_Resources_SnapeGrass	Snape Grass	/assets/items/ITEM_Resources_SnapeGrass.png
 ITEM_Resources_Soft_Animal_Fur	Soft Animal Fur	/assets/items/ITEM_Resources_Soft_Animal_Fur.png
 ITEM_Resources_Steak_Cactus	Cactus Steak	/assets/items/ITEM_Resources_Steak_Cactus.png
 ITEM_Resources_SteelBar	Steel Bar	/assets/items/ITEM_Resources_SteelBar.png
@@ -315,7 +377,7 @@ ITEM_Resources_T6_Upgrade_Core	Ascension Core 6	/assets/items/ITEM_Resources_T6_
 ITEM_Resources_T6_Upgrade_Shard	Ascension Shard 6	/assets/items/ITEM_Resources_T6_Upgrade_Shard.png
 ITEM_Resources_T7_Upgrade_Core	Ascension Core 7	/assets/items/ITEM_Resources_T7_Upgrade_Core.png
 ITEM_Resources_T7_Upgrade_Shard	Ascension Shard 7	/assets/items/ITEM_Resources_T7_Upgrade_Shard.png
-ITEM_Resources_T8_Upgrade_Core	Ascension Core	/assets/items/ITEM_Resources_T8_Upgrade_Core.png
+ITEM_Resources_T8_Upgrade_Core	Ascension Core 8	/assets/items/ITEM_Resources_T8_Upgrade_Core.png
 ITEM_Resources_T8_Upgrade_Shard	Ascension Shard	/assets/items/ITEM_Resources_T8_Upgrade_Shard.png
 ITEM_Resources_Tea_Dried	Dried Tea Leaves	/assets/items/ITEM_Resources_Tea_Dried.png
 ITEM_Resources_Tea_Ground	Ground Tea Leaves	/assets/items/ITEM_Resources_Tea_Ground.png
@@ -329,6 +391,7 @@ ITEM_Resources_Thread_Wool	Wool Thread	/assets/items/ITEM_Resources_Thread_Wool.
 ITEM_Resources_TinBar	Tin Bar	/assets/items/ITEM_Resources_TinBar.png
 ITEM_Resources_TinOre	Tin Ore	/assets/items/ITEM_Resources_TinOre.png
 ITEM_Resources_Tomato	Tomato	/assets/items/ITEM_Resources_Tomato.png
+ITEM_Resources_UndeadOil	Undead Oil	/assets/items/ITEM_Resources_UndeadOil.png
 ITEM_Resources_VaultCore	Vault Core	/assets/items/ITEM_Resources_VaultCore.png
 ITEM_Resources_VaultShard	Vault Shard	/assets/items/ITEM_Resources_VaultShard.png
 ITEM_Resources_Velgar_Head	Velgar's Head	/assets/items/ITEM_Resources_Velgar_Head.png
@@ -349,6 +412,7 @@ ITEM_Resources_Wing_Kalphite_Alpha	Greater Kalphite Wing	/assets/items/ITEM_Reso
 ITEM_Resources_Wing_Kalphite_Stunted	Stunted Kalphite Wing	/assets/items/ITEM_Resources_Wing_Kalphite_Stunted.png
 ITEM_Resources_Wood_Ash	Ash Logs	/assets/items/ITEM_Resources_Wood_Ash.png
 ITEM_Resources_Wood_Blightwood	Blightwood	/assets/items/ITEM_Resources_Wood_Blightwood.png
+ITEM_Resources_Wood_Evergreen	Evergreen Logs	/assets/items/ITEM_Resources_Wood_Evergreen.png
 ITEM_Resources_Wood_Magic	Magic Logs	/assets/items/ITEM_Resources_Wood_Magic.png
 ITEM_Resources_Wood_Mahogany	Mahogany Logs	/assets/items/ITEM_Resources_Wood_Mahogany.png
 ITEM_Resources_Wood_Maple	Maple Logs	/assets/items/ITEM_Resources_Wood_Maple.png
@@ -385,9 +449,12 @@ ITEM_quest_FH_WhatRemains_Scroll3	Eventide - A New Spawn	/assets/items/ITEM_ques
 ITEM_quest_FH_WitherBeast_Heart	Primordial Heart	/assets/items/ITEM_quest_FH_WitherBeast_Heart.png
 ITEM_quest_FellhollowGhostQuest_Book	Dust-covered Sketchbook	/assets/items/ITEM_quest_FellhollowGhostQuest_Book.png
 ITEM_quest_GhostSpeakAmulet	Ghostspeak Amulet	/assets/items/ITEM_quest_GhostSpeakAmulet.png
+ITEM_quest_Guthix_Orb	Guthix Statue Key
 ITEM_quest_HtP_MysteriousOrb	Mysterious Orb [Uncharged]	/assets/items/ITEM_quest_HtP_MysteriousOrb.png
 ITEM_quest_HtP_MysteriousOrb_Charged	Mysterious Orb [Charged]	/assets/items/ITEM_quest_HtP_MysteriousOrb_Charged.png
+ITEM_quest_Saradomin_Orb	Saradomin Statue Key
 ITEM_quest_Scarecrow_Key	Scarecrow's Key	/assets/items/ITEM_quest_Scarecrow_Key.png
+ITEM_quest_Zamorak_Orb	Zamorak Statue Key
 ITEM_quest_garou_kingstoken	Tainted King's Token	/assets/items/ITEM_quest_garou_kingstoken.png
 ITEM_quest_garou_purifiedkingstoken	Purified King's Token	/assets/items/ITEM_quest_garou_purifiedkingstoken.png
 ITEM_quest_goblin_amulet_Part1	Bandosian Amulet	/assets/items/ITEM_quest_goblin_amulet_Part1.png

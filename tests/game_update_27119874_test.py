@@ -22,6 +22,21 @@ assert server_sha in players and "0x1538" in players and "0x1528" in players
 for token in ("ResolveCharacterNameLayout", "DisplayNameComponent",
               "engine->IsObjectLive(value)", "discoveryDisplayNameCompatibility"):
     assert token in players
+kills = (root / "src/engine/kills.cpp").read_text()
+uobject = (root / "src/engine/uobject.cpp").read_text()
+for token in ("return ReadFTextDisplay(text);",
+              "Mem::SafeCopy(text,textCopy.data(),textCopy.size())",
+              "std::memcpy(&textData,textCopy.data(),sizeof(textData))",
+              "Mem::InImage(reinterpret_cast<void*>(textDataVtable))",
+              "Mem::SafeCopy(entry,bounds,sizeof(bounds))",
+              "Mem::SafeRead(address,entrance)"):
+    assert token in kills
+for path in ("uobject.cpp", "player_quests.cpp", "admin_storage.cpp", "admin_gravestone.cpp"):
+    source = (root / "src/engine" / path).read_text()
+    assert "ReadFTextDisplay(" in source
+    assert "GetDisplayStringFn" not in source and "using DisplayFn" not in source
+assert "Mem::SafeRead(address, value)" in uobject
+assert "Mem::SafeCopy(reinterpret_cast<uintptr_t>(value.Data), copy.data(), bytes)" in uobject
 activity = (root / "src/engine/player_activity_discovery.cpp").read_text()
 admin_activity = (root / "src/engine/admin_activity_test.cpp").read_text()
 for source in (activity, admin_activity):
@@ -65,15 +80,17 @@ for capability in ("activity-skill-level", "activity-death", "activity-recipe-un
     assert capability in capabilities
 
 recipe = json.loads((root / "asset-tools/extraction-recipes.json").read_text())
-assert recipe["schemaVersion"] == 24
+assert recipe["schemaVersion"] == 25
 profile = recipe["catalogProfile"]
-assert profile["version"] == "client-27123512-reviewed-15"
+assert profile["version"] == "client-27123512-reviewed-16"
 assert profile["clientBuild"] == "27123512"
 assert profile["exportCounts"] == {"jsonFiles": 20814, "worldPartitionCells": 2610}
 assert profile["catalogCounts"] == {
     "buildings/catalog.json:pieces": 1142,
+    "material-first-pickup-catalog.tsv:entries": 460,
     "npc-catalog.json:nodes": 3042,
     "npc-catalog.json:types": 175,
+    "player-activity-unlock-catalog.tsv:entries": 234,
     "quest-catalog.json:objectives": 246,
     "quest-catalog.json:quests": 47,
     "quest-step-locations.json:markers": 754,
@@ -90,6 +107,14 @@ assert recipe22["recipe"]["catalogProfile"]["version"] == "client-27123512-revie
 recipe24 = next(entry for entry in history if entry["recipe"]["schemaVersion"] == 24)
 assert recipe24["sha256"] == "ecb254cb599b88691de4478e45d83800a73ec09cb6a4d8f89f66cb107adb917b"
 assert recipe24["recipe"]["catalogProfile"]["version"] == "client-27123512-reviewed-15"
+recipe25 = next(entry for entry in history if entry["recipe"]["schemaVersion"] == 25)
+assert recipe25["recipe"]["catalogProfile"]["version"] == "client-27123512-reviewed-16"
+
+material_catalog = (root / "config/material-first-pickup-catalog.tsv").read_text().splitlines()
+assert "schema=1" in material_catalog[0] and "count=460" in material_catalog[0]
+material_rows = [line.split("\t") for line in material_catalog[1:] if line]
+assert len(material_rows) == 460
+assert any(row[0] == "ITEM_Resources_Bones_Big" and row[1] == "Big Bones" for row in material_rows)
 
 unlock_catalog = (root / "config/player-activity-unlock-catalog.tsv").read_text().splitlines()
 assert "schema=2" in unlock_catalog[0] and "count=234" in unlock_catalog[0]
@@ -97,5 +122,10 @@ unlock_rows = [line.split("\t") for line in unlock_catalog[1:] if line]
 assert len(unlock_rows) == 234
 assert any(row[0] == "PerkV2_Prayer_BarkToBones" and row[6] == "SKILL_Prayer" for row in unlock_rows)
 assert not any(row[0] == "PerkV2_Artisan_BarkToBones" for row in unlock_rows)
+
+main_source = (root / "src/main.cpp").read_text()
+assert 'ActivityCatalogPath("material-first-pickup-catalog.tsv")' in main_source
+assert 'ActivityCatalogPath("player-activity-unlock-catalog.tsv")' in main_source
+assert '"prayer.png"' in main_source
 
 print("game update 27119874 compatibility wiring tests passed")

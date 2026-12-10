@@ -19,7 +19,7 @@ except ModuleNotFoundError:  # Imported as tools.* by repository tests.
     from tools.asset_filesystem import copy_file, extended_path, read_bytes, read_json
 
 
-SKILLS = ("agility", "artisan", "attack", "construction", "cooking", "farming", "fishing", "magic", "mining", "ranged", "runecrafting", "woodcutting")
+SKILLS = ("agility", "artisan", "attack", "construction", "cooking", "farming", "fishing", "magic", "mining", "prayer", "ranged", "runecrafting", "woodcutting")
 MAP_SIZE = 4096
 MAP_LOD_SIZES = (1024, 2048)
 # The exported landmass uses transparency for ocean pixels. Some transparent
