@@ -2,6 +2,20 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.101] - 2026-12-10
+
+### Changed
+
+- Ship the expanded Recent Activity region catalog and testing-lab validation through Zanik Manager's exact embedded server payload; generated website assets and Manager lifecycle behavior are unchanged.
+
+### Fixed
+
+- Record discoveries of Southern Disgleiried and Northern Disgleiried in Recent Activity using their authoritative expanded-bitmap region IDs.
+- Persist and reconcile the expanded 64-bit region bitmap so a Disgleiried discovery missed by the previous 32-bit activity baseline is recovered once without replaying older region events.
+- Add both Disgleiried regions to the administrator Recent Activity testing laboratory, and require all 33 authoritative names and IDs to match one unambiguous live map-region object layout before reset or retrigger operations are available.
+- Reset expanded-bitmap regions without constructing an unrelated cheat manager, preventing a server crash before the native region reset path runs, and accept the reviewed 64-bit region ID range for Southern and Northern Disgleiried.
+- Treat an immediate post-reset region rediscovery as a completed Recent Activity test, show that result in the Testing Lab, and allow a fresh preparation instead of returning a misleading authoritative-scan readiness error.
+
 ## [0.2.100] - 2026-12-10
 
 ### Changed

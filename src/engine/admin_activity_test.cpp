@@ -1,4 +1,5 @@
 #include "dom_engine.h"
+#include "region_catalog.h"
 #include "../status.h"
 #include "../utils/logger.h"
 #include "../utils/memory.h"
@@ -57,6 +58,7 @@ std::atomic<std::uint64_t> regionReplicationWakeCalls{0},regionReplicationWakeFa
 std::atomic<std::uint64_t> regionPropertyDirtyCalls{0},regionPropertyDirtyFailures{0};
 std::atomic<std::uint64_t> resolvedEntries{0};
 std::atomic<std::uint64_t> regionEntries{0},resolvedRegionEntries{0};
+std::atomic<int32_t> regionIdOffset{-1};
 std::atomic<std::uint64_t> counter{0};
 std::chrono::steady_clock::time_point nextCatalogRefresh{};
 
@@ -113,6 +115,8 @@ bool MarkRegionBitmapDirty(const Target&t){
     return true;
 }
 bool EntryLive(const Entry&e,const char*type){return e.object&&e.identity&&g_Engine->IsObjectLive(e.object)&&g_Engine->GetObjectIdentity(e.object)==e.identity&&g_Engine->IsA(e.object,type);}
+bool RegionObjectNameMatches(uintptr_t object,const Entry&e){return object&&g_Engine->IsObjectLive(object)&&g_Engine->IsA(object,"MapRegion")&&g_Engine->GetMapRegionObjectName(object)==e.name;}
+bool RegionObjectMatches(uintptr_t object,const Entry&e){const int32_t offset=regionIdOffset.load();return offset>=0&&RegionObjectNameMatches(object,e)&&Mem::Readable(reinterpret_cast<void*>(object+uintptr_t(offset)),1)&&Mem::ReadU8(object+uintptr_t(offset))==std::uint8_t(e.target);}
 uintptr_t OwnedCheatManager(const Target&t){for(int32_t i=0;i<g_Engine->GetObjectCount();++i){auto candidate=g_Engine->GetObjectByIndex(i);if(!candidate||!g_Engine->IsObjectLive(candidate)||!g_Engine->IsA(candidate,"DominionCheatManager"))continue;auto outer=candidate;for(int depth=0;depth<6&&outer;++depth){outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);if(outer==t.controller)return candidate;if(outer==candidate)break;}}return 0;}
 bool ClassIsA(uintptr_t type,const char*name){for(int depth=0;type&&depth<32;++depth){if(g_Engine->GetObjectName(type)==name)return true;const auto next=Mem::ReadPtr(type+Offsets::UStruct_SuperStruct);if(next==type)break;type=next;}return false;}
 uintptr_t DominionCheatClass(){for(int32_t i=0;i<g_Engine->GetObjectCount();++i){const auto candidate=g_Engine->GetObjectByIndex(i);if(!candidate||!g_Engine->IsObjectLive(candidate)||g_Engine->GetObjectClassName(candidate)!="Class"||g_Engine->GetObjectName(candidate)!="DominionCheatManager")continue;auto type=candidate;for(int depth=0;type&&depth<16;++depth){if(g_Engine->GetObjectName(type)=="CheatManager")return candidate;const auto next=Mem::ReadPtr(type+Offsets::UStruct_SuperStruct);if(next==type)break;type=next;}}return 0;}
@@ -203,7 +207,8 @@ bool DirectUnlock(Target&t,const Entry&e){uintptr_t function=e.kind==Kind::Build
 bool ResetRegion(Target&t,const Entry&e,std::string&error){
     if(!t.regions||!g_Engine->IsObjectLive(t.regions)||!g_Engine->IsA(t.regions,"RevealedMapFogComponent")){error="The authoritative revealed-region component is unavailable";return false;}
     if(!nativeRegionQuery){error="The authoritative revealed-region bitmap layout is unavailable";return false;}
-    if(e.target<0||e.target>=32){error="The selected region identifier is invalid";return false;}
+    const int regionLimit=UsesExpandedRegionBitmap()?64:32;
+    if(e.target<0||e.target>=regionLimit){error="The selected region identifier is invalid";return false;}
     const int32_t reflected=g_Engine->FindPropertyOffset(t.regions,"RevealedMapRegionsBitmap");
     if(reflected>=0&&uintptr_t(reflected)!=Offsets::RevealedMapFog_RevealedMapRegionsBitmap){error="The reflected revealed-region bitmap conflicts with the reviewed native layout";return false;}
     const auto address=t.regions+Offsets::RevealedMapFog_RevealedMapRegionsBitmap;
@@ -230,12 +235,11 @@ uintptr_t LiveDefaultObject(const char*className){
     return 0;
 }
 uintptr_t LiveRegionObject(Entry&e){
-    if(EntryLive(e,"MapRegion"))return e.object;
+    if(EntryLive(e,"MapRegion")&&RegionObjectMatches(e.object,e))return e.object;
     uintptr_t found=0;
     for(int32_t i=0;i<g_Engine->GetObjectCount();++i){
         const auto candidate=g_Engine->GetObjectByIndex(i);
-        if(!candidate||!g_Engine->IsObjectLive(candidate)||!g_Engine->IsA(candidate,"MapRegion")||
-           g_Engine->GetMapRegionObjectName(candidate)!=e.name)continue;
+        if(!RegionObjectMatches(candidate,e))continue;
         found=candidate;break;
     }
     if(!found)return 0;
@@ -258,7 +262,7 @@ bool RevealRegion(Target&t,Entry&e,std::string&error){
 }
 bool SetObjective(Target&t,const Entry&e,const QuestObjective&objective){if(!t.quests||!g_Engine->IsObjectLive(t.quests)||!g_Engine->IsA(t.quests,"QuestProgressComponent")||!setQuestObjective||!EntryLive(e,"QuestData")||!objective.resolved)return false;alignas(8) unsigned char params[64]{};void*quest=reinterpret_cast<void*>(e.object);std::memcpy(params,&quest,sizeof(quest));std::memcpy(params+8,&objective.comparisonIndex,sizeof(objective.comparisonIndex));return Call(t.quests,setQuestObjective,params);}
 bool QuestSnapshotAt(const std::string&guid,const std::string&quest,const std::string&objective){for(const auto&snapshot:ReadPlayerQuestSnapshots()){if(snapshot.characterGuid!=guid||!snapshot.complete)continue;auto found=std::find_if(snapshot.quests.begin(),snapshot.quests.end(),[&](const auto&item){return item.id==quest;});return found!=snapshot.quests.end()&&found->status=="in_progress"&&found->objective==objective;}return false;}
-void Process(std::shared_ptr<Request> request){auto& r=*request;Lock requestLock(r.mutex);Target target;if(!LiveTarget(r.guid,target)){Finish(r,false,"Target character went offline");++stale;return;}Entry entry{};const bool hasEntry=FindEntry(r.family,r.key,entry);if(r.family!="skill"&&r.family!="death"&&!hasEntry){Finish(r,false,"Catalog entry is no longer available");return;}const bool skillOperation=r.family=="skill"||r.family=="perk"||r.family=="spell";const bool nativeSkillOperation=skillOperation&&(r.phase=="prepare"||r.phase=="trigger");const auto cheat=nativeSkillOperation?uintptr_t(0):CheatManager(target);if(!nativeSkillOperation&&!cheat){Finish(r,false,"The target cheat manager is unavailable");return;}r.state.store(RequestState::Running);r.updated.store(Now());
+void Process(std::shared_ptr<Request> request){auto& r=*request;Lock requestLock(r.mutex);Target target;if(!LiveTarget(r.guid,target)){Finish(r,false,"Target character went offline");++stale;return;}Entry entry{};const bool hasEntry=FindEntry(r.family,r.key,entry);if(r.family!="skill"&&r.family!="death"&&!hasEntry){Finish(r,false,"Catalog entry is no longer available");return;}const bool skillOperation=r.family=="skill"||r.family=="perk"||r.family=="spell";const bool needsCheat=r.phase=="prepare"?(r.family=="recipe"||r.family=="material"||r.family=="quest"||r.family=="death"):(r.family=="quest"||r.family=="material"||r.family=="death");const auto cheat=needsCheat?CheatManager(target):uintptr_t(0);if(needsCheat&&!cheat){Finish(r,false,"The target cheat manager is unavailable");return;}r.state.store(RequestState::Running);r.updated.store(Now());
     if(r.phase=="prepare"){
         bool ok=false;
         std::string preparationError;if(skillOperation)ok=ResetSkillNative(target,r.related,preparationError);
@@ -294,8 +298,7 @@ bool LoadCatalog(const std::string&materials,const std::string&unlocks,const std
     {std::ifstream in(unlocks);while(std::getline(in,line)){if(line.empty()||line[0]=='#')continue;auto f=Split(line,'\t');if(f.size()!=8)continue;int level=0;try{level=std::stoi(f[7]);}catch(...){continue;}Entry e{};e.kind=f[1]=="spell"?Kind::Spell:Kind::Perk;e.key=f[2];e.name=f[3];e.icon=f[4];e.related=f[6];e.target=level;e.objectKey=f[0];entries.push_back(std::move(e));}}
     {std::ifstream in(recipes);while(std::getline(in,line)){if(line.empty()||line[0]=='#')continue;auto f=Split(line,'\t');if(f.size()==3){Entry e{};e.kind=f[1]=="building"?Kind::Building:Kind::Recipe;e.key=f[0];e.name=f[2];e.related=f[2];e.objectKey=f[2];entries.push_back(std::move(e));}}}
     {std::ifstream in(quests);while(std::getline(in,line)){if(line.empty()||line[0]=='#')continue;auto f=Split(line,'\t');if(f.size()==3){Entry e{};e.kind=Kind::Quest;e.key=f[0];e.name=f[1];e.related=f[2];e.objectKey=f[2];entries.push_back(std::move(e));}else if(f.size()==4&&f[0]=="O"){auto found=std::find_if(entries.begin(),entries.end(),[&](const auto&e){return e.kind==Kind::Quest&&e.key==f[1];});if(found!=entries.end()&&!f[2].empty()&&!f[3].empty())found->objectives.push_back({f[2],f[3],0});}}}
-    static const char*names[]={"Temple Woods","Bramblemead Valley","Whispering Swamp","Fractured Plains","Stormtouched Highlands","Bloodblight Swamp","Bleakfields Valley","Hope's Fall","Lake of Lost Souls","Coalridge Pass","Silverthorn Keep","Dragons' Run","Witchwillow Range","Emberwood","Forgotten Temple","The Approach","The Library","The Courtyard","The Menagerie","The Garrison","The Nexus","The Pastures","The Cathedral","The Bastion","The Grand Hall","Alcarrid Oasis","Dunes of Uzzer","Manafem Plains","The Burning Spire","Rasthin's Rest","Scorned Wilderness"};
-    for(int i=1;i<=31;++i){Entry e{};e.kind=Kind::Region;e.key=std::to_string(i);e.name=names[i-1];e.icon="/assets/region-discovery-icon.png";e.target=i;entries.push_back(std::move(e));}
+    for(const auto&region:RegionCatalog){Entry e{};e.kind=Kind::Region;e.key=std::to_string(region.id);e.name=region.name;e.icon="/assets/region-discovery-icon.png";e.target=region.id;entries.push_back(std::move(e));}
     return !entries.empty();
 }
 bool ResolveEntries(){
@@ -304,8 +307,17 @@ bool ResolveEntries(){
     auto expectedType=[](Kind kind){switch(kind){case Kind::Material:return "ItemData";case Kind::Perk:case Kind::Spell:return "SkillPerkData";case Kind::Recipe:return "RecipeData";case Kind::Building:return "BuildingPieceData";case Kind::Quest:return "QuestData";case Kind::Region:return "MapRegion";}return "";};
     std::unordered_map<std::string,std::vector<uintptr_t>> objects,normalized;
     for(int32_t i=0;i<g_Engine->GetObjectCount();++i){auto object=g_Engine->GetObjectByIndex(i);if(!object||!g_Engine->IsObjectLive(object))continue;const auto name=g_Engine->GetObjectName(object);if(!name.empty()){objects[name].push_back(object);const auto key=canonical(name);if(!key.empty())normalized[key].push_back(object);}if(g_Engine->IsA(object,"MapRegion")){const auto regionName=g_Engine->GetMapRegionObjectName(object);if(!regionName.empty())objects["region-name:"+regionName].push_back(object);}}
+    for(auto&e:entries){const std::string lookup=e.kind==Kind::Region?"region-name:"+e.name:e.objectKey;const auto type=expectedType(e.kind);std::vector<uintptr_t> candidates;auto found=objects.find(lookup);if(found!=objects.end())candidates=found->second;if(candidates.empty()&&e.kind!=Kind::Region){auto fallback=normalized.find(canonical(e.objectKey));if(fallback!=normalized.end())candidates=fallback->second;}candidates.erase(std::remove_if(candidates.begin(),candidates.end(),[&](uintptr_t object){return !g_Engine->IsObjectLive(object)||!g_Engine->IsA(object,type)||(e.kind==Kind::Region&&!RegionObjectNameMatches(object,e));}),candidates.end());std::sort(candidates.begin(),candidates.end());candidates.erase(std::unique(candidates.begin(),candidates.end()),candidates.end());e.object=candidates.size()==1?candidates.front():0;e.identity=e.object?g_Engine->GetObjectIdentity(e.object):0;}
+    int32_t matchedIdOffset=-1;
+    for(int32_t offset=0x28;offset<=0x400;++offset){
+        const bool match=std::all_of(entries.begin(),entries.end(),[&](const auto&e){return e.kind!=Kind::Region||(e.object&&Mem::Readable(reinterpret_cast<void*>(e.object+uintptr_t(offset)),1)&&Mem::ReadU8(e.object+uintptr_t(offset))==std::uint8_t(e.target));});
+        if(!match)continue;
+        if(matchedIdOffset>=0){matchedIdOffset=-2;break;}
+        matchedIdOffset=offset;
+    }
+    regionIdOffset=matchedIdOffset>=0?matchedIdOffset:-1;
     std::size_t resolved=0,regions=0,resolvedRegions=0;
-    for(auto&e:entries){const std::string lookup=e.kind==Kind::Region?"region-name:"+e.name:e.objectKey;const auto type=expectedType(e.kind);std::vector<uintptr_t> candidates;auto found=objects.find(lookup);if(found!=objects.end())candidates=found->second;if(candidates.empty()&&e.kind!=Kind::Region){auto fallback=normalized.find(canonical(e.objectKey));if(fallback!=normalized.end())candidates=fallback->second;}candidates.erase(std::remove_if(candidates.begin(),candidates.end(),[&](uintptr_t object){return !g_Engine->IsObjectLive(object)||!g_Engine->IsA(object,type);}),candidates.end());std::sort(candidates.begin(),candidates.end());candidates.erase(std::unique(candidates.begin(),candidates.end()),candidates.end());e.object=candidates.size()==1?candidates.front():0;e.identity=e.object?g_Engine->GetObjectIdentity(e.object):0;if(e.kind==Kind::Region){++regions;if(e.object)++resolvedRegions;}if(e.object)++resolved;}
+    for(auto&e:entries){if(e.kind==Kind::Region){++regions;if(!RegionObjectMatches(e.object,e)){e.object=0;e.identity=0;}else ++resolvedRegions;}if(e.object)++resolved;}
     std::unordered_map<std::string,std::uint32_t> wanted;wanted.emplace("RevealedMapRegionsBitmap",0);
     for(const auto&e:entries)for(const auto&o:e.objectives)wanted.emplace(o.key,0);
     if(!wanted.empty()){
@@ -424,7 +436,7 @@ std::string GetAdminActivityTestCatalogJson(const std::string&guid){
     Target live;const bool online=LiveTarget(guid,live);std::uint64_t regionBitmap=0;bool regionStateKnown=false;
     if(online&&nativeRegionQuery&&live.regions&&g_Engine->IsObjectLive(live.regions)&&g_Engine->IsA(live.regions,"RevealedMapFogComponent")&&ReadRegionBitmap(live.regions+Offsets::RevealedMapFog_RevealedMapRegionsBitmap,regionBitmap)){
         using QueryFn=bool(*)(const void*,unsigned int);const auto query=reinterpret_cast<QueryFn>(nativeRegionQuery);regionStateKnown=true;
-        for(unsigned bit=1;bit<=31;++bit)if(query(reinterpret_cast<const void*>(live.regions),bit)!=bool(regionBitmap&(std::uint64_t(1)<<bit))){regionStateKnown=false;break;}
+        for(const auto&region:RegionCatalog)if(query(reinterpret_cast<const void*>(live.regions),region.id)!=bool(regionBitmap&(std::uint64_t(1)<<region.id))){regionStateKnown=false;break;}
     }
     std::ostringstream out;out<<"{\"online\":"<<(online?"true":"false")<<",\"compatibility\":"<<(compatibility.load()==1?"true":"false")<<",\"regionStateKnown\":"<<(regionStateKnown?"true":"false")<<",\"entries\":[";bool first=true;Lock entryLock(entryMutex);
     for(const auto&e:entries){

@@ -1,4 +1,5 @@
 #include "dom_engine.h"
+#include "region_catalog.h"
 #include "../utils/memory.h"
 #include "../utils/logger.h"
 #include "../performance_trace.h"
@@ -31,16 +32,11 @@ std::atomic<std::uint64_t> regionSnapshotComplete{0},regionComponentUnavailable{
 std::atomic<std::uint64_t> lastRegionBitmap{0};
 std::atomic<int> lastRegionQueryMismatchBit{-1};
 std::atomic<std::uint64_t> regionHookCalls{0},regionHookQueueDrops{0},regionHookMaximumUs{0},regionHookSlowCalls{0};
-const std::unordered_map<std::uint8_t,std::string> regionNames={
-    {1,"Temple Woods"},{2,"Bramblemead Valley"},{3,"Whispering Swamp"},{4,"Fractured Plains"},
-    {5,"Stormtouched Highlands"},{6,"Bloodblight Swamp"},{7,"Bleakfields Valley"},{8,"Hope's Fall"},
-    {9,"Lake of Lost Souls"},{10,"Coalridge Pass"},{11,"Silverthorn Keep"},{12,"Dragons' Run"},
-    {13,"Witchwillow Range"},{14,"Emberwood"},{15,"Forgotten Temple"},{16,"The Approach"},
-    {17,"The Library"},{18,"The Courtyard"},{19,"The Menagerie"},{20,"The Garrison"},
-    {21,"The Nexus"},{22,"The Pastures"},{23,"The Cathedral"},{24,"The Bastion"},
-    {25,"The Grand Hall"},{26,"Alcarrid Oasis"},{27,"Dunes of Uzzer"},{28,"Manafem Plains"},
-    {29,"The Burning Spire"},{30,"Rasthin's Rest"},{31,"Scorned Wilderness"},
-};
+const std::unordered_map<std::uint8_t,std::string> regionNames=[](){
+    std::unordered_map<std::uint8_t,std::string> result;
+    for(const auto&region:RegionCatalog)result.emplace(region.id,region.name);
+    return result;
+}();
 std::vector<Entry> catalog;std::vector<Target> targets;
 std::unordered_map<std::string,PlayerActivityDiscoverySnapshot> completedSnapshots;
 std::unordered_map<std::string,uintptr_t> progressCache,perkCache,regionCache;

@@ -57,7 +57,7 @@ public:
                      const std::string& key, const std::string& related = {},
                      int target = 0, const std::string& operation = {});
     bool RetestReady(const std::string& characterGuid, const std::string& family,
-                     const std::string& key);
+                     const std::string& key, std::string* error = nullptr);
     void ReleaseRetestTrigger(const std::string& characterGuid);
     bool ConfirmRetestPreparation(const std::string& characterGuid);
     void CancelRetest(const std::string& characterGuid);
@@ -85,8 +85,8 @@ private:
         bool dead = false;
         std::string lastKnownLocation;
         bool regionsInitialized = false;
-        std::uint32_t regions = 0;
-        std::uint32_t everRegions = 0;
+        std::uint64_t regions = 0;
+        std::uint64_t everRegions = 0;
         // Read-only migration compatibility for the short-lived location-entry fallback format.
         bool observedRegionsInitialized = false;
         std::set<std::string> observedRegions;
@@ -106,6 +106,7 @@ private:
         bool gameResetObserved = false;
         bool dependentResetObserved = false;
         bool triggerSubmitted = false;
+        bool completedBeforeTrigger = false;
         std::int64_t created = 0;
     };
 

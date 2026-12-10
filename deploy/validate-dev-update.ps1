@@ -95,7 +95,7 @@ do {
               $update.adminActivityTestPersistenceCompatibility -eq 1 -and $update.adminActivityTestRegionCompatibility -eq 1 -and
               $update.adminActivityTestRegionReplicationCompatibility -eq 1 -and $update.adminActivityTestRegionReplicationWakeFailures -eq 0 -and
               $update.adminActivityTestRegionPropertyDirtyCompatibility -eq 1 -and $update.adminActivityTestRegionPropertyDirtyFailures -eq 0 -and
-              $update.adminActivityTestRegionCatalogEntries -eq 31 -and $update.adminActivityTestResolvedRegionCatalogEntries -eq 31)) -and
+              $update.adminActivityTestRegionCatalogEntries -eq 33 -and $update.adminActivityTestResolvedRegionCatalogEntries -eq 33)) -and
            $playerSkillDiagnostics.iconCompatibility -eq 1 -and $playerSkillDiagnostics.iconAssets -eq 13 -and $playerSkillDiagnostics.missingIconAssets -eq 0 -and
            $planDiagnostics.compatibility -eq 1 -and $planDiagnostics.items -eq 141 -and
            ($players.count -eq 0 -or ($playerRecipeDiagnostics.snapshots -gt 0 -and $playerRecipeDiagnostics.scansCompleted -gt 0)) -and

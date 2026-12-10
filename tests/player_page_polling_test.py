@@ -5,6 +5,7 @@ source = (root / "src/web_page.h").read_text()
 storage = (root / "src/engine/admin_storage.cpp").read_text()
 gravestones = (root / "src/engine/admin_gravestone.cpp").read_text()
 activity_discovery = (root / "src/engine/player_activity_discovery.cpp").read_text()
+region_catalog = (root / "src/engine/region_catalog.h").read_text()
 activity_store = (root / "src/player_activity_store.cpp").read_text()
 quest_discovery = (root / "src/engine/player_quests.cpp").read_text()
 
@@ -51,7 +52,8 @@ assert "ObservedLiveGrave" in gravestones
 assert "ObserveKnownLiveGraves(characterGuid)" in gravestones
 assert "now-cached->second.createdAt<std::chrono::seconds(30)" in gravestones
 assert "gravestoneViewGeneration.fetch_add(1)" in gravestones
-assert '{3,"Whispering Swamp"}' in activity_discovery
+assert '#include "region_catalog.h"' in activity_discovery
+assert '{3,"Whispering Swamp"}' in region_catalog
 assert 'FindFunction("DominionPlayerController","GetRevealedMapFogComponent")' in activity_discovery
 assert 'FindUniqueFunctionByName("Client_OnRegionRevealed")' in activity_discovery
 assert "regionResolutionAttempts<3" in activity_discovery

@@ -6,6 +6,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 native = (root / "src/engine/admin_activity_test.cpp").read_text()
+region_catalog = (root / "src/engine/region_catalog.h").read_text()
 main = (root / "src/main.cpp").read_text()
 page = (root / "src/web_page.h").read_text()
 config = json.loads((root / "config/zanik-config.schema.json").read_text())
@@ -38,7 +39,7 @@ for safety_contract in (
     "Mem::SafeWrite(property,created)",
     "ClassIsA(configuredClass,\"DominionCheatManager\")", "constructionClass",
     "ResetSkillNative", "nativeSkillReset", "skillResetSignature",
-    "if(SkillLevel(t,key)==1)return true", "nativeSkillOperation", "if(skillOperation)ok=ResetSkillNative",
+    "if(SkillLevel(t,key)==1)return true", "needsCheat", "if(skillOperation)ok=ResetSkillNative",
     "The selected skill component is not authoritative",
     "The game did not change the authoritative skill level",
     "Offsets::DomPlayerController_SkillComponent",
@@ -56,8 +57,23 @@ for safety_contract in (
     "MarkRegionBitmapDirty", 'FindFunction("NetPushModelHelpers","MarkPropertyDirty")',
     'FindObject("NetPushModelHelpers",true)', "regionBitmapNameIndex",
     "LiveRegionObject", "LiveDefaultObject", "The selected live region object is unavailable",
+    "RegionObjectMatches", "RegionObjectNameMatches", "matchedIdOffset",
+    "offset=0x28;offset<=0x400", "regionIdOffset=matchedIdOffset>=0",
+    "const int regionLimit=UsesExpandedRegionBitmap()?64:32",
+    'const bool needsCheat=r.phase=="prepare"?',
+    'const auto cheat=needsCheat?CheatManager(target):uintptr_t(0)',
+    'if(needsCheat&&!cheat)',
 ):
     assert safety_contract in native
+
+process = native[native.index("void Process(std::shared_ptr<Request>"):native.index("bool LoadCatalog(")]
+assert process.index("const bool needsCheat") < process.index("CheatManager(target)")
+assert 'r.family=="region"' not in process[process.index("const bool needsCheat"):process.index("const auto cheat")]
+
+assert "std::array<RegionCatalogEntry,33>" in region_catalog
+assert '{32,"Southern Disgleiried"}' in region_catalog
+assert '{33,"Northern Disgleiried"}' in region_catalog
+assert "for(const auto&region:RegionCatalog)" in native
 
 for route in (
     "/api/admin/activity-test/catalog", "/api/admin/activity-test/retest",
@@ -69,6 +85,10 @@ assert "Acknowledge the full reset scope" in main
 assert "quest reset does not reverse world state" in main
 assert "RetestReady" in main and "BeginRetest" in main
 assert "ConfirmRetestPreparation" in main
+assert "readyError.empty()" in main
+assert "completedBeforeTrigger" in page
+assert "renderCompletedBeforeTrigger" in page
+assert "immediately rediscovered this region" in page
 assert "failedTriggerGuid" in main and "ReleaseRetestTrigger(failedTriggerGuid)" in main
 assert 'else if(phase=="trigger")playerActivityStore->ReleaseRetestTrigger(guid)' in main
 assert "adminStore->Audit" in main
@@ -132,6 +152,7 @@ assert "recent activity revealed-region bitmap ABI changed" in analyzer
 assert "admin activity test reflection symbols missing" in analyzer
 
 discovery = (root / "src/engine/player_activity_discovery.cpp").read_text()
+assert "for(const auto&region:RegionCatalog)" in discovery
 getter = discovery.index("if(getRevealedMapFogComponent&&processEvent)", discovery.index("RegionComponentFor"))
 cache = discovery.index("auto known=regionCache.find", discovery.index("RegionComponentFor"))
 assert getter < cache

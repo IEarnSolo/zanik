@@ -451,7 +451,7 @@
       "persistence": ["zanik-data/player-activity.db", "game-owned online character persistence"],
       "assets": ["material-first-pickup-catalog.tsv", "player-activity-unlock-catalog.tsv", "recipe-runtime-catalog.tsv", "quest-runtime-catalog.tsv"],
       "failureBoundary": "off-by-default authenticated recent-activity test laboratory only",
-      "liveValidation": ["verify all 31 region entries resolve and expose authoritative discovered/not-discovered state, then on an authorized development test character prepare a discovered region and verify the connected client's fog returns without reconnecting, retrigger each supported activity family, verify the reset scan gate, verify game persistence after reconnect, and confirm anonymous, stale, offline, mismatched-confirmation, and disabled-feature requests fail closed"],
+      "liveValidation": ["verify all 33 region entries resolve and exactly one readable live-object layout maps every authoritative region name to its expected ID, then expose authoritative discovered/not-discovered state; on an authorized development test character prepare a discovered region and verify the connected client's fog returns without reconnecting, retrigger each supported activity family, verify the reset scan gate, verify game persistence after reconnect, and confirm anonymous, stale, offline, mismatched-confirmation, and disabled-feature requests fail closed"],
       "tests": ["tests/admin_activity_test.py", "tests/admin_http_test.py", "tests/status_test.cpp", "tests/game_update_26574459_test.py"]
     },
     {
