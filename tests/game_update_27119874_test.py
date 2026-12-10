@@ -36,7 +36,8 @@ assert "return hash == CandidateSha ||" in policy
 storage = (root / "src/engine/admin_storage.cpp").read_text()
 for offset in ("0x0A7762F0", "0x0A776E80", "0x0A7789C0", "0x0A77A490",
                "0x0A4D2C30", "0x0A4C3780", "0x0A4B01E0", "0x0A795A90",
-               "0x0A795A80", "0x0A6A5490", "0x07B66FF0", "0x04B71A80"):
+               "0x0A4B07E0", "0x0A4B0490", "0x0A795A80", "0x0A6A5490",
+               "0x07B66FF0", "0x04B71A80"):
     assert offset in storage
 assert "ServerSetObjectCustomNameV2Fn" in storage
 
@@ -51,7 +52,8 @@ assert "{0xA898B10,0xA689270,0xA689CB0,17" in teleport
 
 analyzer = (root / "tools/compat_analyzer.cpp").read_text()
 for token in (server_sha, "unsigned long long", "0x48,0x0f,0xa3,0xf0", "storage rename server path changed",
-              "building spawn no longer calls the authoritative ignore-material query"):
+              "building spawn no longer calls the authoritative ignore-material query",
+              "current building spawn no longer sets completion before the authoritative placed callback"):
     assert token in analyzer
 
 capabilities = {entry["id"]: entry for entry in

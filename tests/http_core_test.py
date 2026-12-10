@@ -55,7 +55,19 @@ with tempfile.TemporaryDirectory(prefix="zanik-http-core-") as temporary:
     game_update_file = temporary_root / "game-update-status.json"
     game_update_file.write_text(json.dumps({"schemaVersion": 1, "status": "current",
                                             "installedBuild": "123", "latestBuild": "123",
-                                            "updateAvailable": False}), encoding="utf-8")
+                                            "updateAvailable": False, "checkedAt": "2026-01-01T00:00:00Z",
+                                            "source": "steamcmd-public-branch"}), encoding="utf-8")
+    zanik_root = temporary_root / "zanik"
+    zanik_root.mkdir()
+    (zanik_root / "install-state.json").write_text(json.dumps({"version": "0.2.99"}), encoding="utf-8")
+    runtime_state = zanik_root / "state"
+    runtime_state.mkdir()
+    (runtime_state / "runtime-game.json").write_text(json.dumps({
+        "gameBuild": "456", "observedAt": "2026-12-09T12:00:00Z"
+    }), encoding="utf-8")
+    steamapps = temporary_root / "steamapps"
+    steamapps.mkdir()
+    (steamapps / "appmanifest_4019830.acf").write_text('"AppState"\n{\n\t"buildid"\t\t"456"\n}\n', encoding="utf-8")
 
     env = os.environ.copy()
     env.update(
@@ -64,6 +76,8 @@ with tempfile.TemporaryDirectory(prefix="zanik-http-core-") as temporary:
         DW_STATUS_DATA=str(data_file),
         DW_DATA_ROOT=str(temporary_root),
         DW_WEB_ROOT=str(web_root),
+        DW_ZANIK_ROOT=str(zanik_root),
+        DW_SERVER_ROOT=str(temporary_root),
         DW_GAME_UPDATE_STATE=str(game_update_file),
         DW_STATUS_TEST_HOST="1",
         ZANIK_FEATURE_QOL_AUTO_COMPOST="1",
@@ -277,9 +291,13 @@ with tempfile.TemporaryDirectory(prefix="zanik-http-core-") as temporary:
             assert update["features"]["adminGravestoneMutation"] is False
             assert update["features"]["qolAutoCompost"] is False
             assert update["featureStates"]["adminTeleport"] == "disabled"
+            assert update["featureStates"]["adminPlayerSettings"] == "disabled"
             assert update["assets"] is None
             assert update["gameUpdate"]["status"] == "current"
-            assert update["gameUpdate"]["installedBuild"] == "123"
+            assert update["gameUpdate"]["installedBuild"] == "456"
+            assert update["gameUpdate"]["latestBuild"] == "456"
+            assert update["gameUpdate"]["source"] == "runtime-game-observation"
+            assert json.loads(game_update_file.read_text())["installedBuild"] == "123"
             for field in ("playerQuestObjectiveCompatibility", "playerQuestTrackedQuestCompatibility",
                           "playerPingCompatibility", "adminHomeLocationCompatibility",
                           "adminHomePersistenceCompatibility", "adminNativeInventoryMutationCompatibility"):

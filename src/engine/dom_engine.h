@@ -749,6 +749,11 @@ struct FreeBuildingStageDiagnostics {
     std::uint64_t validationBypasses = 0;
     std::uint64_t spawnBypasses = 0;
     std::uint64_t consumptionBypasses = 0;
+    std::uint64_t placementCalls = 0;
+    std::uint64_t placementAttributed = 0;
+    std::uint64_t placementForces = 0;
+    std::uint64_t placementMaximumMicroseconds = 0;
+    std::uint64_t placementSlowCalls = 0;
     std::uint64_t completionCalls = 0;
     std::uint64_t completionAttributed = 0;
     std::uint64_t completionLayoutRejects = 0;

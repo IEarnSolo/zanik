@@ -962,6 +962,11 @@ class PterodactylProvider(ServerProvider):
                      "payloadFiles": self._payload_snapshot(server_id, root, payload),
                      "autoUpdate": auto_update, "startupAdapter": startup_adapter,
                      "installedAt": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+            previous_game_build = str((previous_install or {}).get("gameBuild") or "")
+            previous_game_updated_at = str((previous_install or {}).get("gameUpdatedAt") or "")
+            if previous_game_build.isdigit() and previous_game_updated_at:
+                state["gameBuild"] = previous_game_build
+                state["gameUpdatedAt"] = previous_game_updated_at
             self.client.write_file(server_id, f"{root}/zanik/install-state.json", (json.dumps(state, separators=(",", ":")) + "\n").encode())
             self.client.chmod(server_id, f"{root}/zanik", [("install-state.json", 0o600)])
             startup_action_required = mode == "wrapper" and not wrapper_adapter

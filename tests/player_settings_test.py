@@ -42,6 +42,8 @@ for token in ("HookValidateBuildingMaterials", "HookValidateBuildingDonation",
               "freeBuildingCompletionCalls", "freeBuildingCompletionAttributed",
               "freeBuildingCompletionLayoutRejects", "freeBuildingCompletionItemRejects",
               "freeBuildingCompletionAdvances", "InitializeFreeBuildingClientDifficulty",
+              "HookOnBuildingPlaced", "InstallCurrentBuildingPlacementHook",
+              "freeBuildingPlacementForces", "freeBuildingPlacementMaximumMicros",
               "CreateFreeBuildingDifficultyComponent", "ReconcileOneFreeBuildingClientDifficulty",
               "Difficulty.Progression.BuildingMaterialCostScale", "AddComponentByClass",
               "ReplicatedDifficultySettings", "freeBuildingClientOverrides",
@@ -66,6 +68,8 @@ analyzer = (root / "tools/compat_analyzer.cpp").read_text()
 for token in ("ValidateMaterialsForInventory", "ValidateDonationMaterials",
               "Server_SpawnBuilding_Implementation", "ShouldIgnoreMaterialCosts",
               "FBuildingPiece::AddToCompletion", "addCompletionTarget",
+              "FBuildingPiece::ForceCompletion", "FBuildingPiece::OnBuildingPlaced",
+              "current building spawn no longer sets completion before the authoritative placed callback",
               "validateMaterialsTarget", "validateDonationTarget",
               "building material validation or completion ABI changed"):
     assert token in analyzer

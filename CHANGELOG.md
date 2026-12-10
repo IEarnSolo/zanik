@@ -2,6 +2,17 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.99] - 2026-12-09
+
+### Fixed
+
+- Restore per-character free building for the current game build by force-completing an attributed piece through the authoritative placed callback after normal placement validation succeeds, while retaining ordinary stability, shelter, ownership, and permission rules.
+- Fail current-build compatibility analysis unless the spawn path sets completion before the exact placed callback and both the placed-callback and force-completion ABIs remain hook-safe.
+- Report the administrator player-settings feature in `featureStates` and expose placement-completion counters and timing diagnostics.
+- Reconcile stale game-update status in memory when the live Steam app manifest agrees with Manager-verified installation metadata or the canonical launcher's current-build observation.
+- Preserve Manager-recorded game-build metadata across ordinary Zanik payload installs and repairs.
+- Ship the corrected native runtime and compatibility inventory through Zanik Manager's exact embedded server payload; generated website assets and Manager lifecycle behavior are unchanged.
+
 ## [0.2.98] - 2026-12-09
 
 ### Changed

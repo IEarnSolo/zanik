@@ -245,6 +245,20 @@ std::string UpdateStateJson() {
     return json;
 }
 
+std::string SmallJsonString(const std::string&json,const char*key){
+    const std::string marker=std::string("\"")+key+"\"";auto at=json.find(marker);if(at==std::string::npos)return {};at=json.find(':',at+marker.size());if(at==std::string::npos)return {};for(++at;at<json.size()&&std::isspace(static_cast<unsigned char>(json[at]));++at){}if(at>=json.size()||json[at]!='"')return {};const auto start=++at,end=json.find('"',start);if(end==std::string::npos||end-start>128)return {};return json.substr(start,end-start);
+}
+bool ReplaceSmallJsonString(std::string&json,const char*key,const std::string&value){
+    const std::string marker=std::string("\"")+key+"\"";auto at=json.find(marker);if(at==std::string::npos)return false;at=json.find(':',at+marker.size());if(at==std::string::npos)return false;for(++at;at<json.size()&&std::isspace(static_cast<unsigned char>(json[at]));++at){}if(at>=json.size()||json[at]!='"')return false;const auto start=++at,end=json.find('"',start);if(end==std::string::npos)return false;json.replace(start,end-start,value);return true;
+}
+bool ReplaceSmallJsonLiteral(std::string&json,const char*key,const std::string&value){
+    const std::string marker=std::string("\"")+key+"\"";auto at=json.find(marker);if(at==std::string::npos)return false;at=json.find(':',at+marker.size());if(at==std::string::npos)return false;for(++at;at<json.size()&&std::isspace(static_cast<unsigned char>(json[at]));++at){}auto end=at;while(end<json.size()&&json[end]!=','&&json[end]!='}')++end;while(end>at&&std::isspace(static_cast<unsigned char>(json[end-1])))--end;if(end==at)return false;json.replace(at,end-at,value);return true;
+}
+bool NumericBuild(const std::string&value){return !value.empty()&&value.size()<=20&&std::all_of(value.begin(),value.end(),[](unsigned char c){return std::isdigit(c);});}
+std::string InstalledBuildFromManifest(){
+    const char*root=std::getenv("DW_SERVER_ROOT");if(!root||!*root)return {};std::ifstream input(std::string(root)+"/steamapps/appmanifest_4019830.acf");if(!input)return {};std::string line;while(std::getline(input,line)){const auto key=line.find("\"buildid\"");if(key==std::string::npos)continue;const auto start=line.find('"',key+9);if(start==std::string::npos)continue;const auto end=line.find('"',start+1);if(end==std::string::npos)continue;const auto build=line.substr(start+1,end-start-1);return NumericBuild(build)?build:std::string();}return {};
+}
+
 std::string GameUpdateStateJson() {
     const char* raw = std::getenv("DW_GAME_UPDATE_STATE");
     std::ifstream input(raw && *raw ? raw : ZanikRoot()+"/state/game-update-status.json");
@@ -254,6 +268,24 @@ std::string GameUpdateStateJson() {
     std::string json = value.str();
     while (!json.empty() && std::isspace(static_cast<unsigned char>(json.back()))) json.pop_back();
     if (json.size() > 65536 || json.empty() || json.front() != '{' || json.back() != '}') return "null";
+    // Prefer Manager-recorded update metadata, then the canonical launcher's
+    // atomic runtime observation. Reconcile only when the live Steam manifest
+    // independently agrees; an automatic or partial update remains visible as
+    // stale instead of being guessed current.
+    std::string observedBuild,observedAt,observedSource="managed-game-update";
+    std::ifstream managedInput(ZanikRoot()+"/install-state.json");
+    if(managedInput){std::ostringstream managedValue;managedValue<<managedInput.rdbuf();const auto managed=managedValue.str();observedBuild=SmallJsonString(managed,"gameBuild");observedAt=SmallJsonString(managed,"gameUpdatedAt");}
+    if(!NumericBuild(observedBuild)||observedAt.empty()){
+        std::ifstream runtimeInput(ZanikRoot()+"/state/runtime-game.json");
+        if(runtimeInput){std::ostringstream runtimeValue;runtimeValue<<runtimeInput.rdbuf();const auto runtime=runtimeValue.str();observedBuild=SmallJsonString(runtime,"gameBuild");observedAt=SmallJsonString(runtime,"observedAt");observedSource="runtime-game-observation";}
+    }
+    const auto actualBuild=InstalledBuildFromManifest(),cachedBuild=SmallJsonString(json,"installedBuild");
+    if(NumericBuild(observedBuild)&&observedBuild==actualBuild&&observedBuild!=cachedBuild&&!observedAt.empty()){
+        if(ReplaceSmallJsonString(json,"installedBuild",observedBuild)&&ReplaceSmallJsonString(json,"latestBuild",observedBuild)&&
+           ReplaceSmallJsonString(json,"status","current")&&ReplaceSmallJsonLiteral(json,"updateAvailable","false")){
+            ReplaceSmallJsonString(json,"checkedAt",observedAt);ReplaceSmallJsonString(json,"source",observedSource);
+        }
+    }
     return json;
 }
 
@@ -1130,6 +1162,7 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"adminStorageMutation\":"+featureState(ZanikConfig::AdminStorageMutation(),adminStorage.compatibility==1)+
             ",\"adminGravestoneMutation\":"+featureState(ZanikConfig::AdminGravestoneMutation(),adminGraves.compatibility==1)+
             ",\"adminActivityTesting\":"+featureState(ZanikConfig::AdminActivityTesting(),adminActivityCompatible)+
+            ",\"adminPlayerSettings\":"+featureState(ZanikConfig::AdminPlayerSettings(),DomEngine::AdminPlayerSettingsAvailable())+
             ",\"qolStorageAutofill\":"+featureState(ZanikConfig::QolStorageAutofill(),adminStorage.autofillCompatibility==1&&autofillDestruction.compatibility==1)+
             ",\"qolAutoCompost\":"+featureState(ZanikConfig::QolAutoCompost(),false)+"}";
         Respond(fd, 200, "application/json; charset=utf-8",
@@ -1301,6 +1334,11 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"adminFreeBuildingValidationBypasses\":" + std::to_string(freeBuildingStages.validationBypasses) +
             ",\"adminFreeBuildingSpawnBypasses\":" + std::to_string(freeBuildingStages.spawnBypasses) +
             ",\"adminFreeBuildingConsumptionBypasses\":" + std::to_string(freeBuildingStages.consumptionBypasses) +
+            ",\"adminFreeBuildingPlacementCalls\":" + std::to_string(freeBuildingStages.placementCalls) +
+            ",\"adminFreeBuildingPlacementAttributed\":" + std::to_string(freeBuildingStages.placementAttributed) +
+            ",\"adminFreeBuildingPlacementForces\":" + std::to_string(freeBuildingStages.placementForces) +
+            ",\"adminFreeBuildingPlacementMaximumMicroseconds\":" + std::to_string(freeBuildingStages.placementMaximumMicroseconds) +
+            ",\"adminFreeBuildingPlacementSlowCalls\":" + std::to_string(freeBuildingStages.placementSlowCalls) +
             ",\"adminFreeBuildingCompletionCalls\":" + std::to_string(freeBuildingStages.completionCalls) +
             ",\"adminFreeBuildingCompletionAttributed\":" + std::to_string(freeBuildingStages.completionAttributed) +
             ",\"adminFreeBuildingCompletionLayoutRejects\":" + std::to_string(freeBuildingStages.completionLayoutRejects) +

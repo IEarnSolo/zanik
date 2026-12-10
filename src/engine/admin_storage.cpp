@@ -292,6 +292,8 @@ std::atomic<int> freeBuildingStringToNameFieldCount{0},freeBuildingStringToNameI
 std::atomic<std::uint64_t> freeBuildingValidationBypasses{0},freeBuildingSpawnBypasses{0},freeBuildingConsumptionBypasses{0};
 std::atomic<std::uint64_t> freeBuildingCompletionCalls{0},freeBuildingCompletionAttributed{0};
 std::atomic<std::uint64_t> freeBuildingCompletionLayoutRejects{0},freeBuildingCompletionItemRejects{0},freeBuildingCompletionAdvances{0};
+std::atomic<std::uint64_t> freeBuildingPlacementCalls{0},freeBuildingPlacementAttributed{0},freeBuildingPlacementForces{0};
+std::atomic<std::uint64_t> freeBuildingPlacementMaximumMicros{0},freeBuildingPlacementSlowCalls{0};
 std::atomic<int> playerInventorySnapshotPersistenceCompatibility{0};
 std::mutex playerInventorySnapshotOnlineMutex;
 std::unordered_set<std::string> playerInventorySnapshotOnline;
@@ -990,10 +992,14 @@ using ValidateBuildingMaterialsFn=std::uint8_t(*)(void*,const FUEArray*,bool,con
 using ValidateBuildingDonationFn=std::uint8_t(*)(void*,const FUEArray*,bool,const void*,bool);
 using AddBuildingCompletionFn=bool(*)(void*,void*,int,void*);
 using ShouldIgnoreBuildingMaterialsFn=bool(*)(void*);
+using OnBuildingPlacedFn=void(*)(void*,void*);
+using ForceBuildingCompletionFn=bool(*)(void*,void*);
 ValidateBuildingMaterialsFn originalValidateBuildingMaterials=nullptr;
 ValidateBuildingDonationFn originalValidateBuildingDonation=nullptr;
 AddBuildingCompletionFn originalAddBuildingCompletion=nullptr;
 ShouldIgnoreBuildingMaterialsFn originalShouldIgnoreBuildingMaterials=nullptr;
+OnBuildingPlacedFn originalOnBuildingPlaced=nullptr;
+ForceBuildingCompletionFn forceBuildingCompletion=nullptr;
 std::atomic<uintptr_t> freeBuildingSpawnIgnoreReturn{0};
 struct CapturedBuildingInventories { std::array<uintptr_t,128> values{};int32_t count=0;bool valid=false; };
 CapturedBuildingInventories CaptureBuildingInventories(const FUEArray*inventories){
@@ -1054,6 +1060,30 @@ bool HookAddBuildingCompletion(void*piece,void*controller,int quantity,void*item
     if(advanced){++freeBuildingSuppressions;++freeBuildingCompletionAdvances;return finished;}
     return originalAddBuildingCompletion(piece,controller,quantity,itemData);
 }
+void HookOnBuildingPlaced(void*piece,void*controller){
+    ++freeBuildingPlacementCalls;
+    const CapturedBuildingInventories none{};
+    if(!FreeBuildingCharacter(reinterpret_cast<uintptr_t>(controller),none).empty()){
+        ++freeBuildingPlacementAttributed;
+        const auto started=std::chrono::steady_clock::now();
+        forceBuildingCompletion(piece,controller);
+        const auto elapsed=std::uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-started).count());
+        UpdateMaximum(freeBuildingPlacementMaximumMicros,elapsed);if(elapsed>=1000)++freeBuildingPlacementSlowCalls;
+        ++freeBuildingPlacementForces;++freeBuildingSpawnBypasses;++freeBuildingSuppressions;
+    }
+    originalOnBuildingPlaced(piece,controller);
+}
+bool InstallCurrentBuildingPlacementHook(const std::string&hash,uintptr_t moduleBase,uintptr_t moduleEnd){
+    if(hash!=CandidateSha)return true;
+    constexpr uintptr_t OnPlacedOffset=0x0A4B07E0,ForceCompletionOffset=0x0A4B0490;
+    const unsigned char onPlacedSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x81,0xec,0x78,0x01,0x00,0x00};
+    const unsigned char forceSignature[]={0x41,0x57,0x41,0x56,0x53,0x48,0x89,0xf3,0x49,0x89,0xfe,0x48,0x8b,0x07};
+    if(moduleBase+ForceCompletionOffset<moduleBase||moduleBase+ForceCompletionOffset+sizeof(forceSignature)>moduleEnd||
+       std::memcmp(reinterpret_cast<void*>(moduleBase+ForceCompletionOffset),forceSignature,sizeof(forceSignature)))return false;
+    forceBuildingCompletion=reinterpret_cast<ForceBuildingCompletionFn>(moduleBase+ForceCompletionOffset);
+    if(!InstallObservedMutationHook(moduleBase,moduleEnd,OnPlacedOffset,onPlacedSignature,sizeof(onPlacedSignature),reinterpret_cast<uintptr_t>(&HookOnBuildingPlaced),originalOnBuildingPlaced)){forceBuildingCompletion=nullptr;return false;}
+    return true;
+}
 bool InstallShouldIgnoreBuildingMaterialsHook(const std::string&hash,uintptr_t moduleBase,uintptr_t moduleEnd){
     if(hash==CandidateSha)return true; // New spawn ABI has no direct ignore-material query.
     const uintptr_t offset=hash==CurrentSha?0x0A3CB6E0:(hash==LatestSha?0x0A3CB780:(hash==PreviousCandidateSha?0x0A3CB710:0));
@@ -1075,7 +1105,7 @@ bool InstallFreeBuildingValidationHooks(const std::string&hash,uintptr_t moduleB
     const unsigned char newMaterialsSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xec,0x10,0x48,0x89,0xcb,0x89,0xd5,0x49,0x89,0xf6};
     const unsigned char newCompletionSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x49,0x89,0xcf,0x89,0xd5,0x48,0x89,0xf3,0x49,0x89,0xfe};
     const auto*materialsBytes=hash==CandidateSha?newMaterialsSignature:materialsSignature;const auto materialsSize=hash==CandidateSha?sizeof(newMaterialsSignature):sizeof(materialsSignature);const auto*completionBytes=hash==CandidateSha?newCompletionSignature:completionSignature;const auto completionSize=hash==CandidateSha?sizeof(newCompletionSignature):sizeof(completionSignature);
-    return materials&&donation&&completion&&InstallShouldIgnoreBuildingMaterialsHook(hash,moduleBase,moduleEnd)&&InstallObservedMutationHook(moduleBase,moduleEnd,materials,materialsBytes,materialsSize,reinterpret_cast<uintptr_t>(&HookValidateBuildingMaterials),originalValidateBuildingMaterials)&&InstallObservedMutationHook(moduleBase,moduleEnd,donation,donationSignature,sizeof(donationSignature),reinterpret_cast<uintptr_t>(&HookValidateBuildingDonation),originalValidateBuildingDonation)&&InstallObservedMutationHook(moduleBase,moduleEnd,completion,completionBytes,completionSize,reinterpret_cast<uintptr_t>(&HookAddBuildingCompletion),originalAddBuildingCompletion);
+    return materials&&donation&&completion&&InstallCurrentBuildingPlacementHook(hash,moduleBase,moduleEnd)&&InstallShouldIgnoreBuildingMaterialsHook(hash,moduleBase,moduleEnd)&&InstallObservedMutationHook(moduleBase,moduleEnd,materials,materialsBytes,materialsSize,reinterpret_cast<uintptr_t>(&HookValidateBuildingMaterials),originalValidateBuildingMaterials)&&InstallObservedMutationHook(moduleBase,moduleEnd,donation,donationSignature,sizeof(donationSignature),reinterpret_cast<uintptr_t>(&HookValidateBuildingDonation),originalValidateBuildingDonation)&&InstallObservedMutationHook(moduleBase,moduleEnd,completion,completionBytes,completionSize,reinterpret_cast<uintptr_t>(&HookAddBuildingCompletion),originalAddBuildingCompletion);
 }
 bool InstallNativeBuildingConsumptionHook(uintptr_t offset,uintptr_t moduleBase,uintptr_t moduleEnd,const unsigned char*targetPrefix,std::size_t targetPrefixSize,uintptr_t hook,std::atomic<uintptr_t>&nativeTarget){
     constexpr std::size_t ThunkBytes=12;if(!offset||moduleBase+offset<moduleBase||moduleBase+offset+ThunkBytes>moduleEnd||targetPrefixSize!=BuildingConsumptionHookBytes)return false;
@@ -1238,6 +1268,8 @@ void HookEngineTick(void* actor,float delta,int levelTick,void* tickFunction){
 FreeBuildingStageDiagnostics GetFreeBuildingStageDiagnostics(){return {
     freeBuildingClientDifficultyCompatibility.load(),
     freeBuildingValidationBypasses.load(),freeBuildingSpawnBypasses.load(),freeBuildingConsumptionBypasses.load(),
+    freeBuildingPlacementCalls.load(),freeBuildingPlacementAttributed.load(),freeBuildingPlacementForces.load(),
+    freeBuildingPlacementMaximumMicros.load(),freeBuildingPlacementSlowCalls.load(),
     freeBuildingCompletionCalls.load(),freeBuildingCompletionAttributed.load(),
     freeBuildingCompletionLayoutRejects.load(),freeBuildingCompletionItemRejects.load(),
     freeBuildingCompletionAdvances.load(),freeBuildingClientOverrides.load(),freeBuildingClientRestores.load(),
@@ -1382,7 +1414,7 @@ bool InitializeAdminStorage(uintptr_t moduleBase,uintptr_t moduleEnd){
     if(ZanikConfig::AdminPlayerSettings()){
         freeBuildingValidationCompatibility=InstallFreeBuildingValidationHooks(hash,moduleBase,moduleEnd)?1:-1;
         freeBuildingClientDifficultyCompatibility=InitializeFreeBuildingClientDifficulty(hash,moduleBase,moduleEnd,offsets)?1:-1;
-        if(freeBuildingValidationCompatibility.load()!=1||freeBuildingClientDifficultyCompatibility.load()!=1)LogMessage("Per-character building material validation or owner-only client difficulty replication unavailable; free building remains disabled");else LogMessage("Per-character building material validation and owner-only client difficulty replication armed");
+        if(freeBuildingValidationCompatibility.load()!=1||freeBuildingClientDifficultyCompatibility.load()!=1){std::atomic_store(&freeBuildingCharacters,std::make_shared<const std::unordered_set<std::string>>());LogMessage("Per-character building material validation, placement completion, or owner-only client difficulty replication unavailable; free building remains disabled");}else LogMessage("Per-character building material validation, placement completion, and owner-only client difficulty replication armed");
     }
     catalogCompatibility=1;unlockCatalogCompatibility=UnlockCatalogAssetsValid()?1:-1;const auto& buildCatalog=AuthoritativeBuildingCatalog();buildingTaxonomyCompatibility=buildCatalog.valid?1:-1;buildingIconsCompatibility=buildCatalog.iconsValid?1:-1;buildingRequirementsCompatibility=batchCompatibility.load()==1?1:-1;craftingRecipeCompatibility=batchCompatibility.load()==1?1:-1;if(unlockCatalogCompatibility.load()!=1)LogMessage("Vestige and mount unlock catalog assets unavailable; ordinary item catalog remains enabled");if(buildingTaxonomyCompatibility.load()!=1)LogMessage("Authoritative building catalogue is invalid; crafting recipes remain enabled");if(buildingIconsCompatibility.load()!=1)LogMessage("One or more authoritative building catalogue icons are unavailable");removalTrackingCompatibility=InstallBuildingEndPlayHook(moduleBase,moduleEnd,offsets.buildingEndPlay)?1:-1;if(removalTrackingCompatibility.load()!=1)LogMessage("Immediate storage removal tracking unavailable; storage editing remains enabled with ordinary actor reconciliation");nativeMutationCaptureCompatibility=InstallObservedMutationHooks(moduleBase,moduleEnd,offsets)?1:-1;if(nativeMutationCaptureCompatibility.load()!=1)LogMessage("Native in-game inventory mutation attribution unavailable; website storage editing remains enabled");else LogMessage("Native in-game inventory mutation attribution armed");autofillRpcCaptureCompatibility=InitializeAutofillRpcCapture(hash,moduleBase,moduleEnd)?1:-1;if(autofillRpcCaptureCompatibility.load()!=1)LogMessage("Authoritative full-stack and split-stack withdrawal capture unavailable; storage autofill retains its bounded polling fallback");else LogMessage("Authoritative full-stack and split-stack withdrawal capture armed for storage autofill");autofillNormalizationCompatibility=1;autofillReplicationWakeCompatibility=InitializeAutofillReplicationWake(moduleBase,moduleEnd)?1:-1;if(autofillReplicationWakeCompatibility.load()!=1)LogMessage("Immediate storage replication wake unavailable; autofill retains normal actor replication");else LogMessage("Immediate storage replication wake armed for successful autofills");dispatcherCompatibility=1;compatibility=1;return true;
 }

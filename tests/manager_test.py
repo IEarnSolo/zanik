@@ -1705,6 +1705,10 @@ class ManagerTests(unittest.TestCase):
             self.assertEqual(result["installation"]["version"], "0.2.0")
             self.assertIsNone(result["backup"])
             self.assertEqual(client.files["/home/container/zanik/compatibility.tsv"], b"sha\toffsets\n")
+            initial_state = json.loads(client.files["/home/container/zanik/install-state.json"])
+            initial_state["gameBuild"] = "27119874"
+            initial_state["gameUpdatedAt"] = "2026-12-09T12:00:00Z"
+            client.files["/home/container/zanik/install-state.json"] = json.dumps(initial_state).encode()
             original_launcher = client.files[game]
             config_path = "/home/container/zanik/config/zanik.conf"
             client.files[config_path] = b"FEATURE_MAP=false\n"
@@ -1719,6 +1723,8 @@ class ManagerTests(unittest.TestCase):
             backup_manifest = json.loads(client.files[update["backup"] + "/.zanik-backup.json"])
             self.assertEqual((backup_manifest["family"], backup_manifest["state"]), ("payload", "complete"))
             self.assertEqual(update["installation"]["version"], "0.2.1")
+            self.assertEqual(update["installation"]["gameBuild"], "27119874")
+            self.assertEqual(update["installation"]["gameUpdatedAt"], "2026-12-09T12:00:00Z")
             self.assertNotEqual(client.files[game], original_launcher)
             uploaded = {path.removeprefix("/home/container/zanik/") for path in client.uploads
                         if path.startswith("/home/container/zanik/")}
