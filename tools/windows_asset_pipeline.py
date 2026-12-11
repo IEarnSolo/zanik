@@ -23,7 +23,7 @@ except ModuleNotFoundError:  # Imported as tools.* by repository tests.
     from tools.asset_filesystem import extended_path, read_json as read_json_file
 
 
-RECIPE_VERSION = 25
+RECIPE_VERSION = 26
 GAME_EXE = Path("RSDragonwilds/Binaries/Win64/RSDragonwilds-Win64-Shipping.exe")
 EXPORT_CHECKPOINT = "export-checkpoint.json"
 INCREMENTAL_STATE = "incremental-state.json"
@@ -370,6 +370,16 @@ def selective_generation_groups(previous_recipe: dict, recipe: dict, prior_state
         and not added_textures
         and not removed_textures
     )
+    reviewed_recipe_26_migration = (
+        legacy_reviewed
+        and current_sha == "2e0d895917fd12da1ddcd62e61ad8edc67c5cba8d066a48b90385ae10a88f463"
+        and prior_recipe_version == 25
+        and recipe.get("schemaVersion") == 26
+        and {**old, "schemaVersion": None} == {**new, "schemaVersion": None}
+        and old_required == new_required
+        and not added_textures
+        and not removed_textures
+    )
     if old != new:
         dirty.update({"buildings", "plan-items", "npc", "resources", "quests", "materials", "recipes",
                       "quest-destinations", "item-artwork", "npc-artwork", "resource-artwork", "spell-and-perk-artwork"})
@@ -425,6 +435,10 @@ def selective_generation_groups(previous_recipe: dict, recipe: dict, prior_state
         # generated bundle and adds the extracted Prayer skill glyph. Every
         # other recipe-24 output remains byte-for-byte valid.
         dirty = {"materials", "spell-and-perk-artwork", "skills"}
+    if reviewed_recipe_26_migration:
+        # The current client adds four recipe routes and changes the material
+        # catalog fingerprint. Other generated groups remain byte-identical.
+        dirty = {"materials", "recipes"}
     return dirty
 
 
@@ -974,6 +988,21 @@ def verified_export_checkpoint(temporary: Path, recipe: dict, reviewed_counts: d
     }
 
 
+def reviewed_recipe_26_checkpoint_migration(recorded: dict, actual: dict) -> bool:
+    """Allow only the reviewed profile change when every retained export still verifies."""
+    old_sha = "4384810573ff9ccc4c4c07a4ffee2be7706f775729047c7e9c15e597b8fcedcd"
+    new_sha = "2e0d895917fd12da1ddcd62e61ad8edc67c5cba8d066a48b90385ae10a88f463"
+    if (recorded.get("recipeSha256") != old_sha
+            or actual.get("recipeSha256") != new_sha
+            or not isinstance(recorded.get("fingerprints"), dict)
+            or recorded["fingerprints"].get("recipeSha256") != old_sha):
+        return False
+    migrated = json.loads(json.dumps(recorded))
+    migrated["recipeSha256"] = new_sha
+    migrated["fingerprints"]["recipeSha256"] = new_sha
+    return migrated == actual
+
+
 def recover_or_create_export_checkpoint(temporary: Path, recipe: dict,
                                         reviewed_counts: dict[str, int] | None,
                                         mapping: Path, stage_journal: Path | None) -> dict:
@@ -982,7 +1011,9 @@ def recover_or_create_export_checkpoint(temporary: Path, recipe: dict,
     if checkpoint_path.is_file():
         recorded = read_operational_json(checkpoint_path)
         if recorded != actual:
-            raise RuntimeError("retained export checkpoint no longer matches the verified export workspace")
+            if not reviewed_recipe_26_checkpoint_migration(recorded, actual):
+                raise RuntimeError("retained export checkpoint no longer matches the verified export workspace")
+            write_json_atomic(checkpoint_path, actual)
     else:
         write_json_atomic(checkpoint_path, actual)
     return actual

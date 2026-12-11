@@ -2,6 +2,20 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.102] - 2026-12-11
+
+### Changed
+
+- Review Dragonwilds dedicated-server build 27267061 and Windows-client build 27268064 across native compatibility, Recent Activity, generated website assets, and the managed development update workflow.
+- Refresh the licensed-client asset profile for four new festive building unlock recipes, bringing recipe and building routes to 1,967 while retaining the reviewed material, perk, spell, quest, region, map, and building catalogs.
+- Preserve prior recipe fingerprints in the Windows asset tools so recipe unlock history survives a fresh extraction after a game update.
+
+### Fixed
+
+- Update build-specific storage, gravestone, resource, teleport, activity-testing, and map offsets with exact static signatures, then promote storage after Candidate-mode development validation and authenticated diagnostics pass.
+- Make Zanik Manager and the extractor hash mixed-case game container names in the same order, allowing verified asset workspaces to resume and current bundles to pass the independent game-content contract.
+- Migrate a recipe-25 export checkpoint to recipe 26 only when every retained export and content fingerprint still matches.
+
 ## [0.2.101] - 2026-12-10
 
 ### Changed

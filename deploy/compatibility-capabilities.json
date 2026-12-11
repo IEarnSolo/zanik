@@ -481,14 +481,14 @@
     {
       "id": "website-assets",
       "category": "asset-contract",
-      "staticChecks": ["extraction recipe", "generation profile", "manifest hashes and reviewed coverage", "current licensed-client and WSL research-input identity"],
+      "staticChecks": ["extraction recipe", "generation profile", "manifest hashes and reviewed coverage", "current licensed-client and WSL research-input identity", "case-independent content-container inventory fingerprint shared by extractor and Manager"],
       "runtimeStatusFields": ["assets.compatibility"],
       "diagnosticsEndpoint": "/api/update-status",
       "persistence": ["zanik/assets", "zanik-assets-previous"],
       "assets": ["all manifest-described generated website assets"],
       "failureBoundary": "only pages or layers requiring the unavailable asset group",
       "liveValidation": ["load representative map, player, activity, recipe, quest, storage, and gravestone assets"],
-      "tests": ["tests/windows_asset_pipeline_test.py", "tests/wsl_research_preflight_test.py", "tests/asset_delta_test.py", "tests/generate_web_assets_test.py"]
+      "tests": ["tests/windows_asset_pipeline_test.py", "tests/wsl_research_preflight_test.py", "tests/asset_delta_test.py", "tests/generate_web_assets_test.py", "tests/manager_test.py"]
     },
     {
       "id": "qol-auto-compost",

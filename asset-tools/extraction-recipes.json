@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 25,
+  "schemaVersion": 26,
   "engine": "GAME_UE5_6",
   "jsonFilter": "(?:/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)|/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)|/UI/JournalData/|/GameFeatures/[^/]+/Content/(?:Gameplay|World)/|DA_BuildPieceCatalogue_Default|DT_CraftingStationsDataTable|DT_ProcessingStationDataTable)",
   "textureFilter": "(?:/Art/UI/Map/T_WorldMap_Landmass\\.uasset$|/UI/(?:Icons|JournalData)/|/Art/UI/Icons/|T_Icon_(?:SkillTree_|Tag_Skill_|Lodestone|Gravestone|Plans))",
@@ -14,10 +14,10 @@
     "T_Icon_Plans"
   ],
   "catalogProfile": {
-    "version": "client-27123512-reviewed-16",
-    "clientBuild": "27123512",
+    "version": "client-27268064-reviewed-17",
+    "clientBuild": "27268064",
     "exportCounts": {
-      "jsonFiles": 20814,
+      "jsonFiles": 20815,
       "worldPartitionCells": 2610
     },
     "catalogCounts": {
@@ -31,7 +31,7 @@
       "quest-step-locations.json:markers": 754,
       "quest-step-locations.json:quests": 47,
       "quest-step-locations.json:steps": 262,
-      "recipe-unlocks.json:entries": 1963,
+      "recipe-unlocks.json:entries": 1967,
       "resource-catalog.json:nodes": 33115,
       "resource-catalog.json:types": 26
     }

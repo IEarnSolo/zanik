@@ -74,7 +74,7 @@ do {
            $resourceDiagnostics.compatibility -eq 1 -and $playerDiagnostics.gameStateValid -eq 1 -and
            $playerRecipeDiagnostics.compatibility -eq 1 -and $playerRecipeDiagnostics.catalogCompatibility -eq 1 -and
            $playerRecipeDiagnostics.progressLayoutCompatibility -eq 1 -and $playerRecipeDiagnostics.queryCompatibility -eq 1 -and
-           $playerRecipeDiagnostics.catalogEntries -eq 1963 -and
+           $playerRecipeDiagnostics.catalogEntries -eq 1967 -and
            $playerRecipeDiagnostics.catalogEntries -eq $playerRecipeDiagnostics.resolvedEntries -and
            $questCatalog.quests.Count -eq 47 -and $questDiagnostics.compatibility -eq 1 -and
            $questDiagnostics.catalogCompatibility -eq 1 -and $questDiagnostics.componentCompatibility -eq 1 -and

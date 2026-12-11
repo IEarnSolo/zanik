@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import importlib.util
+import hashlib
 import json
 import re
 import tempfile
@@ -322,24 +323,30 @@ with tempfile.TemporaryDirectory() as name:
 
     history = json.loads((ROOT / "asset-tools/extraction-recipe-history.json").read_text(encoding="utf-8"))
     by_version = {entry["recipe"]["schemaVersion"]: entry for entry in history["recipes"]}
+    historical_recipe_dir = root / "asset-tools"
+    historical_recipe_dir.mkdir(exist_ok=True)
+    (historical_recipe_dir / "extraction-recipe-history.json").write_text(json.dumps(history))
+    historical_recipe_path = historical_recipe_dir / "extraction-recipes.json"
+    historical_recipe_path.write_text(json.dumps(by_version[25]["recipe"], indent=2) + "\n")
+    assert hashlib.sha256(historical_recipe_path.read_bytes()).hexdigest() == by_version[25]["sha256"]
     recipe6, recipe7, recipe8, recipe9, recipe10, recipe11, recipe12, recipe13, recipe14, recipe15, recipe16, recipe17 = (
         by_version[index] for index in (6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))
     recipe18 = by_version[18]
     recipe18["recipe"]["jsonTargets"] = recipe18["jsonTargets"]
-    recipe18["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe18["recipe"]["_path"] = str(historical_recipe_path)
     recipe19 = by_version[19]
     recipe19["recipe"]["jsonTargets"] = recipe19["jsonTargets"]
-    recipe19["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe19["recipe"]["_path"] = str(historical_recipe_path)
     recipe19["recipe"]["jsonTargets"] = pipeline.recipe_snapshot(recipe19["recipe"])["jsonTargets"]
     recipe24 = by_version[24]
     recipe24["recipe"]["jsonTargets"] = recipe24["jsonTargets"]
     recipe25 = by_version[25]
     recipe25["recipe"]["jsonTargets"] = recipe25["jsonTargets"]
-    recipe25["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
-    recipe16["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe25["recipe"]["_path"] = str(historical_recipe_path)
+    recipe16["recipe"]["_path"] = str(historical_recipe_path)
     recipe6["recipe"]["jsonTargets"] = recipe6["jsonTargets"]
     recipe7["recipe"]["jsonTargets"] = recipe7["jsonTargets"]
-    recipe7["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe7["recipe"]["_path"] = str(historical_recipe_path)
     contracts = {group: "a" * 64 for group in pipeline.GENERATION_GROUPS}
     dirty = pipeline.selective_generation_groups(
         recipe6["recipe"], recipe7["recipe"], None, contracts,
@@ -347,7 +354,7 @@ with tempfile.TemporaryDirectory() as name:
         [], True)
     assert dirty == {"map-icons"}, f"nodestone-only recipe migration rebuilt unrelated groups: {dirty}"
     recipe8["recipe"]["jsonTargets"] = recipe8["jsonTargets"]
-    recipe8["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe8["recipe"]["_path"] = str(historical_recipe_path)
     dirty = pipeline.selective_generation_groups(
         recipe7["recipe"], recipe8["recipe"], None, contracts,
         [], ["package:RSDragonwilds/Content/Art/UI/NavIcons/T_DR_Icon_Compass_FragmentCrystal"], True)
@@ -359,7 +366,7 @@ with tempfile.TemporaryDirectory() as name:
         contracts, [], [pipeline.RETIRED_FRAGMENT_CRYSTAL_TARGET], True)
     assert dirty == {"map-icons"}, f"reviewed shared-generator migration rebuilt unrelated groups: {dirty}"
     recipe9["recipe"]["jsonTargets"] = recipe9["jsonTargets"]
-    recipe9["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe9["recipe"]["_path"] = str(historical_recipe_path)
     dirty = pipeline.selective_generation_groups(
         recipe8["recipe"], recipe9["recipe"],
         {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
@@ -367,7 +374,7 @@ with tempfile.TemporaryDirectory() as name:
         contracts, ["basename:T_Icon_ObjectiveArrow"], [], True)
     assert dirty == {"map-icons"}, f"one map icon rebuilt unrelated groups: {dirty}"
     recipe10["recipe"]["jsonTargets"] = recipe10["jsonTargets"]
-    recipe10["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe10["recipe"]["_path"] = str(historical_recipe_path)
     dirty = pipeline.selective_generation_groups(
         recipe9["recipe"], recipe10["recipe"],
         {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
@@ -375,7 +382,7 @@ with tempfile.TemporaryDirectory() as name:
         contracts, ["basename:T_Icon_Clipboard"], [], True)
     assert dirty == {"map-icons"}, f"recipe-10 clipboard icon rebuilt unrelated groups: {dirty}"
     recipe11["recipe"]["jsonTargets"] = recipe11["jsonTargets"]
-    recipe11["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe11["recipe"]["_path"] = str(historical_recipe_path)
     dirty = pipeline.selective_generation_groups(
         recipe10["recipe"], recipe11["recipe"],
         {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
@@ -384,7 +391,7 @@ with tempfile.TemporaryDirectory() as name:
     assert dirty == {"map-icons"}, f"recipe-11 test-icon removal rebuilt unrelated groups: {dirty}"
     recipe14["recipe"]["jsonTargets"] = recipe14["jsonTargets"]
     recipe15["recipe"]["jsonTargets"] = recipe15["jsonTargets"]
-    recipe15["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe15["recipe"]["_path"] = str(historical_recipe_path)
     dirty = pipeline.selective_generation_groups(
         recipe11["recipe"], recipe15["recipe"],
         {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
@@ -424,7 +431,7 @@ with tempfile.TemporaryDirectory() as name:
     assert dirty == {"map-icons"}, f"recipe-16 region icon migration rebuilt unrelated groups: {dirty}"
     recipe16["recipe"]["jsonTargets"] = recipe16["jsonTargets"]
     recipe17["recipe"]["jsonTargets"] = recipe17["jsonTargets"]
-    recipe17["recipe"]["_path"] = str(ROOT / "asset-tools/extraction-recipes.json")
+    recipe17["recipe"]["_path"] = str(historical_recipe_path)
     prior_contracts = dict(contracts); prior_contracts["quest-destinations"] = "b" * 64
     dirty = pipeline.selective_generation_groups(
         recipe16["recipe"], recipe17["recipe"],
@@ -452,6 +459,27 @@ with tempfile.TemporaryDirectory() as name:
         contracts, [], [], True)
     assert dirty == {"materials", "spell-and-perk-artwork", "skills"}, (
         f"recipe-25 activity catalog migration rebuilt unrelated groups: {dirty}")
+    dirty = pipeline.selective_generation_groups(
+        recipe25["recipe"], recipe,
+        {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
+         "contracts": contracts}, contracts, [], [], True)
+    assert dirty == {"materials", "recipes"}, (
+        f"recipe-26 catalog migration rebuilt unrelated groups: {dirty}")
+    old_checkpoint = {"recipeSha256": recipe25["sha256"],
+                      "mappingSha256": "mapping", "json": {"manifestSha256": "exports"},
+                      "fingerprints": {"recipeSha256": recipe25["sha256"],
+                                       "gameContentSha256": "content"}}
+    new_checkpoint = json.loads(json.dumps(old_checkpoint))
+    new_checkpoint["recipeSha256"] = hashlib.sha256(
+        (ROOT / "asset-tools/extraction-recipes.json").read_bytes()).hexdigest()
+    new_checkpoint["fingerprints"]["recipeSha256"] = new_checkpoint["recipeSha256"]
+    assert pipeline.reviewed_recipe_26_checkpoint_migration(old_checkpoint, new_checkpoint)
+    altered_export = json.loads(json.dumps(new_checkpoint))
+    altered_export["json"]["manifestSha256"] = "different"
+    assert not pipeline.reviewed_recipe_26_checkpoint_migration(old_checkpoint, altered_export)
+    altered_content = json.loads(json.dumps(new_checkpoint))
+    altered_content["fingerprints"]["gameContentSha256"] = "different"
+    assert not pipeline.reviewed_recipe_26_checkpoint_migration(old_checkpoint, altered_content)
     assert pipeline.GROUP_OUTPUTS["world-map"] == (
         "world-map.jpg", "world-map-1024.jpg", "world-map-2048.jpg")
     assert pipeline.GROUP_OUTPUTS["materials"] == ("material-first-pickup-catalog.tsv",)

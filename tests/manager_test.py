@@ -704,6 +704,23 @@ class ManagerTests(unittest.TestCase):
             }), encoding="utf-8-sig")
             self.assertEqual(extractor.resumable(work)["stage"], "mappings")
 
+    def test_mixed_case_container_inventory_matches_packaged_manifest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            game = Path(temporary)
+            paks = game / "RSDragonwilds/Content/Paks"
+            paks.mkdir(parents=True)
+            records = [("global.ucas", 3), ("global.utoc", 4),
+                       ("RSDragonwilds-Windows.pak", 5),
+                       ("RSDragonwilds-Windows.ucas", 6),
+                       ("RSDragonwilds-Windows.utoc", 7)]
+            for name, size in records:
+                (paks / name).write_bytes(b"x" * size)
+            expected = hashlib.sha256("".join(
+                f"{name}\t{size}\n" for name, size in records).encode()).hexdigest()
+            self.assertEqual(AssetExtractor._game_content_inventory_sha256(game), expected)
+            self.assertEqual(AssetExtractor._manifest_content_inventory_sha256([
+                {"name": name, "size": size} for name, size in reversed(records)]), expected)
+
     def test_incomplete_resume_rejects_game_updates_and_complete_cache_updates_incrementally(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary); tools = root / "asset-tools"; work = root / "work"
@@ -975,7 +992,7 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(contract["compatibilityProfileVersion"], recipe["catalogProfile"]["version"])
         self.assertEqual(contract["extractionRecipeSha256"], hashlib.sha256(
             (ROOT / "asset-tools/extraction-recipes.json").read_bytes()).hexdigest())
-        self.assertEqual(contract["extractionRecipeVersion"], 25)
+        self.assertEqual(contract["extractionRecipeVersion"], 26)
         self.assertNotEqual(contract["extractionRecipeSha256"], recipe12["sha256"])
         stale = asset_contract_presentation({
             "installed": True,

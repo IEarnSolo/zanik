@@ -79,7 +79,8 @@ for capability in ("activity-skill-level", "activity-death", "activity-recipe-un
                    "activity-spell-unlocked", "admin-player-free-building"):
     assert capability in capabilities
 
-recipe = json.loads((root / "asset-tools/extraction-recipes.json").read_text())
+history = json.loads((root / "asset-tools/extraction-recipe-history.json").read_text())["recipes"]
+recipe = next(entry["recipe"] for entry in history if entry["recipe"]["schemaVersion"] == 25)
 assert recipe["schemaVersion"] == 25
 profile = recipe["catalogProfile"]
 assert profile["version"] == "client-27123512-reviewed-16"
@@ -100,7 +101,6 @@ assert profile["catalogCounts"] == {
     "resource-catalog.json:nodes": 33115,
     "resource-catalog.json:types": 26,
 }
-history = json.loads((root / "asset-tools/extraction-recipe-history.json").read_text())["recipes"]
 recipe22 = next(entry for entry in history if entry["recipe"]["schemaVersion"] == 22)
 assert recipe22["sha256"] == "f73f60d29bd033fb05b9ac9a3e2f45b9c32edbbb9a5c1c95fa0874f8dc867f43"
 assert recipe22["recipe"]["catalogProfile"]["version"] == "client-27123512-reviewed-13"

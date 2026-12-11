@@ -934,6 +934,57 @@
           }
         }
       }
+    },
+    {
+      "sha256": "2e0d895917fd12da1ddcd62e61ad8edc67c5cba8d066a48b90385ae10a88f463",
+      "jsonTargets": [
+        "/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)",
+        "/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)",
+        "/UI/JournalData/",
+        "/GameFeatures/[^/]+/Content/(?:Gameplay|World)/",
+        "DA_BuildPieceCatalogue_Default",
+        "DT_CraftingStationsDataTable",
+        "DT_ProcessingStationDataTable"
+      ],
+      "recipe": {
+        "schemaVersion": 26,
+        "engine": "GAME_UE5_6",
+        "jsonFilter": "(?:/Maps/World/L_World(?:/|\\.(?:uasset|umap)$)|/Gameplay/(?:AI|BaseBuilding|BaseBuilding_New|Character/Player|Items|NPCs|Progress|Quests|Recipes|World)|/UI/JournalData/|/GameFeatures/[^/]+/Content/(?:Gameplay|World)/|DA_BuildPieceCatalogue_Default|DT_CraftingStationsDataTable|DT_ProcessingStationDataTable)",
+        "textureFilter": "(?:/Art/UI/Map/T_WorldMap_Landmass\\.uasset$|/UI/(?:Icons|JournalData)/|/Art/UI/Icons/|T_Icon_(?:SkillTree_|Tag_Skill_|Lodestone|Gravestone|Plans))",
+        "fontFilter": "/UI/Fonts/Jancient\\.ufont$",
+        "requiredTextureAssets": [
+          "T_WorldMap_Landmass",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_LodestoneMapIcon",
+          "package:RSDragonwilds/Content/Art/UI/Icons/T_Icons_Journal_Cat_Knowledge_Places_Selected",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Primary",
+          "package:RSDragonwilds/Content/Art/UI/Map/QuestList/T_Icon_Quest_Secondary",
+          "T_Icon_Gravestone",
+          "T_Icon_Plans"
+        ],
+        "catalogProfile": {
+          "version": "client-27268064-reviewed-17",
+          "clientBuild": "27268064",
+          "exportCounts": {
+            "jsonFiles": 20815,
+            "worldPartitionCells": 2610
+          },
+          "catalogCounts": {
+            "buildings/catalog.json:pieces": 1142,
+            "material-first-pickup-catalog.tsv:entries": 460,
+            "npc-catalog.json:nodes": 3042,
+            "npc-catalog.json:types": 175,
+            "player-activity-unlock-catalog.tsv:entries": 234,
+            "quest-catalog.json:objectives": 246,
+            "quest-catalog.json:quests": 47,
+            "quest-step-locations.json:markers": 754,
+            "quest-step-locations.json:quests": 47,
+            "quest-step-locations.json:steps": 262,
+            "recipe-unlocks.json:entries": 1967,
+            "resource-catalog.json:nodes": 33115,
+            "resource-catalog.json:types": 26
+          }
+        }
+      }
     }
   ]
 }

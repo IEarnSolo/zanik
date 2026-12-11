@@ -2,6 +2,7 @@
 
 | Date | Steam build | Result | Report |
 | --- | --- | --- | --- |
+| 2026-12-11 | 27267061 | Candidate and production development validation passed; client assets refreshed to 27268064; player-presence checks pending | [Report](2026-12-11-build-27267061.md) |
 | 2026-12-08 | 27119874 | Candidate and production development validation passed; client assets refreshed to 27123512; player-presence checks pending | [Report](2026-12-08-build-27119874.md) |
 | 2026-11-18 | 26670300 | Candidate and production development validation passed; client assets refreshed to 26658295; player-presence checks pending | [Report](2026-11-18-build-26670300.md) |
 | 2026-11-12 | 26574459 | Development validation passed; client assets refreshed to 26574764; player-presence checks pending | [Report](2026-11-12-build-26574459.md) |

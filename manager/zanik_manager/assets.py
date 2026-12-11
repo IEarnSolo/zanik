@@ -339,7 +339,7 @@ class AssetExtractor:
         roots = (game_root / "RSDragonwilds/Content/Paks", game_root / "Content/Paks")
         files = sorted({path for root in roots if root.is_dir() for path in root.iterdir()
                         if path.is_file() and path.suffix.casefold() in {".pak", ".ucas", ".utoc"}},
-                       key=lambda path: path.name)
+                       key=lambda path: (path.name.casefold(), path.name))
         if not files:
             raise RuntimeError("Cannot validate resumable extraction; Dragonwilds content containers are missing")
         value = hashlib.sha256()
@@ -358,7 +358,7 @@ class AssetExtractor:
                 return ""
             normalized.append((record["name"], record["size"]))
         value = hashlib.sha256()
-        for name, size in sorted(normalized):
+        for name, size in sorted(normalized, key=lambda item: (item[0].casefold(), item[0])):
             value.update(f"{name}\t{size}\n".encode("utf-8"))
         return value.hexdigest()
 

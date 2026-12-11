@@ -15,6 +15,8 @@ int main() {
     assert(!IsCandidateOnly(CurrentReviewedSha));
     assert(!IsCandidateOnly(LatestReviewedSha));
     assert(!IsCandidateOnly(CandidateSha));
+    assert(IsProductionReviewed(NewCandidateSha));
+    assert(!IsCandidateOnly(NewCandidateSha));
     assert(!IsProductionReviewed("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"));
 
     const unsigned char signature[] = {0x55, 0x48, 0x89, 0xE5, 0x41, 0x57};

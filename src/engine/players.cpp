@@ -54,8 +54,10 @@ struct PawnCacheLock {
 };
 
 bool UsesExpandedPlayerCharacterLayout() {
-    static const bool expanded = FileSha256("/proc/self/exe") ==
-        "c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679";
+    static const std::string executableSha = FileSha256("/proc/self/exe");
+    static const bool expanded = executableSha ==
+        "c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679" || executableSha ==
+        "30fd75dbf849802d629a90dbba6340c19665ebfc0a845784fafa7f83e84f4ddf";
     return expanded;
 }
 

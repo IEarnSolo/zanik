@@ -160,7 +160,7 @@ def container_paths(game_root: Path) -> list[Path]:
     for root in roots:
         if root.is_dir():
             found.extend(path for name in CONTAINER_NAMES if (path := root / name).is_file())
-    return sorted(set(found))
+    return sorted(set(found), key=lambda path: (path.name.casefold(), path.name))
 
 
 def classify(source: Path) -> tuple[list[str], list[str]]:

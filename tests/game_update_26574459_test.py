@@ -114,8 +114,9 @@ assert unlock_rows["PerkV2_Agility_GreaterBreakfall"][6:] == ["SKILL_Agility", "
 
 recipe = json.loads((root / "asset-tools" / "extraction-recipes.json").read_text())
 assert recipe["schemaVersion"] >= 20
-profile = recipe["catalogProfile"]
 history = json.loads((root / "asset-tools" / "extraction-recipe-history.json").read_text())["recipes"]
+profile = next(entry["recipe"]["catalogProfile"] for entry in history
+               if entry["recipe"].get("schemaVersion") == 25)
 reviewed = [entry["recipe"]["catalogProfile"] for entry in history
             if entry["recipe"].get("schemaVersion") == 20]
 assert len(reviewed) == 1
