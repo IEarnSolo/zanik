@@ -100,14 +100,14 @@
     {
       "id": "player-quests",
       "category": "native-and-assets",
-      "staticChecks": ["quest state and objective symbols", "exact ProcessEvent+14 hook instructions", "quest notification contracts"],
+      "staticChecks": ["quest state and objective symbols", "exact ProcessEvent+14 hook instructions", "quest notification contracts", "live component identity and ProcessEvent vtable dispatch guard"],
       "runtimeStatusFields": ["playerQuestCompatibility", "playerQuestDispatcherCompatibility", "playerQuestCatalogCompatibility", "playerQuestComponentCompatibility", "playerQuestQueryCompatibility", "playerQuestObjectiveCompatibility", {"path": "playerQuestTrackedQuestCompatibility", "pendingAllowed": true}],
       "diagnosticsEndpoint": "/api/quest-tracker-diagnostics",
       "persistence": ["zanik-data/player-quest-snapshots.db"],
       "assets": ["quest-runtime-catalog.tsv", "quest-catalog.json"],
       "failureBoundary": "quest snapshots, active quest card, and quest activity",
       "liveValidation": ["scan an online player and advance one development-server quest step"],
-      "tests": ["tests/compatibility_checks_test.cpp", "tests/game_update_26574459_test.py", "tests/game_update_26419371_test.py", "tests/game_update_26161880_test.py", "tests/http_test.py"]
+      "tests": ["tests/compatibility_checks_test.cpp", "tests/quest_query_guard_test.cpp", "tests/game_update_26574459_test.py", "tests/game_update_26419371_test.py", "tests/game_update_26161880_test.py", "tests/http_test.py"]
     },
     {
       "id": "region-discovery",

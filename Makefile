@@ -42,7 +42,7 @@ dist/player_settings_store_test: tests/player_settings_store_test.cpp src/player
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
 clean:
-	rm -f $(OBJ) $(DEP) $(OUT) dist/zanik-compat-analyzer dist/status_test dist/admin_store_test dist/memory_safe_read_test dist/compatibility_checks_test dist/home_location_persistence_test dist/storage_autofill_store_test dist/player_inventory_snapshot_store_test dist/player_settings_store_test dist/server_performance_store_test dist/runtime_paths_test dist/unicode_test
+	rm -f $(OBJ) $(DEP) $(OUT) dist/zanik-compat-analyzer dist/status_test dist/admin_store_test dist/memory_safe_read_test dist/compatibility_checks_test dist/quest_query_guard_test dist/home_location_persistence_test dist/storage_autofill_store_test dist/player_inventory_snapshot_store_test dist/player_settings_store_test dist/server_performance_store_test dist/runtime_paths_test dist/unicode_test
 	$(MAKE) -C qol clean
 
 -include $(DEP)
@@ -71,6 +71,8 @@ test-core: $(OUT) dist/zanik-compat-analyzer
 	./dist/memory_safe_read_test
 	$(CXX) -std=c++17 -O2 tests/compatibility_checks_test.cpp -o dist/compatibility_checks_test
 	./dist/compatibility_checks_test
+	$(CXX) $(CXXFLAGS) tests/quest_query_guard_test.cpp src/utils/memory.o -o dist/quest_query_guard_test -ldl -pthread
+	./dist/quest_query_guard_test
 	$(CXX) $(CXXFLAGS) tests/home_location_persistence_test.cpp src/home_location_persistence.o -o dist/home_location_persistence_test
 	./dist/home_location_persistence_test
 	$(CXX) $(CXXFLAGS) tests/storage_autofill_store_test.cpp src/storage_autofill_store.o -o dist/storage_autofill_store_test

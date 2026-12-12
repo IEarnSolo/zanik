@@ -2,6 +2,17 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.103] - 2026-12-11
+
+### Changed
+
+- Include the corrected server payload in Zanik Manager for managed installation and recovery.
+
+### Fixed
+
+- Recheck the quest component's live identity, class, and virtual dispatch target before each quest-state or objective query. Abort a scan when its player or component changes, preventing an invalid component call from crashing the game server.
+- Bind cached quest components to the current controller, pawn, and player state, and expose skipped unsafe queries in quest diagnostics.
+
 ## [0.2.102] - 2026-12-11
 
 ### Changed

@@ -77,6 +77,7 @@ try:
         assert "trackedQuestCompatibility" in quest_diagnostics
         assert "trackedQuestCaptures" in quest_diagnostics
         assert "maximumQueryMicroseconds" in quest_diagnostics
+        assert "staleComponentSkips" in quest_diagnostics
 
     with urllib.request.urlopen(base + "/assets/skills/attack.png", timeout=3) as response:
         assert response.headers.get_content_type() == "image/png"
