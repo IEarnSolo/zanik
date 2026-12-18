@@ -36,7 +36,7 @@ std::vector<NpcStateInfo> states;
 pthread_mutex_t npcMutex=PTHREAD_MUTEX_INITIALIZER;
 std::atomic<int> enabled{0},catalogCompat{0},registryCompat{0},identityCompat{0},transformCompat{0};
 std::atomic<int> lifecycleCompat{0},respawnCompat{0},dungeonCompat{0},loadedActors{0},matchedLive{0},deadCount{0},readyCount{0},inactiveCount{0},unloadedCount{0},loadedSpawnPointCount{0};
-std::atomic<int> authoritativeTimerCompat{0},authoritativeTimerCount{0};
+std::atomic<int> authoritativeTimerCompat{0},authoritativeTimerFailureStage{0},authoritativeTimerCount{0};
 std::atomic<std::uint64_t> ambiguous{0},rejected{0};
 std::atomic<std::int64_t> lastSample{0};
 std::atomic<int> scanActive{0},scanProgress{0},scanTotal{0};
@@ -114,33 +114,51 @@ bool LoadCatalog(){
     return catalog.size()==expected;
 }
 
-bool ReadAuthoritativeRespawnTimers(uintptr_t director,std::unordered_map<size_t,std::int64_t>& out){
-    out.clear();if(!director||!g_Engine->IsObjectLive(director)||!g_Engine->IsA(director,"AiDirector")||byNativeGuid.empty())return false;
-    const int32_t offset=g_Engine->FindPropertyOffset(director,"RespawnTimerSpawnPointIds");
-    if(offset<0||offset>0x2000)return false;
-    // Current-build native layout: TMap's sparse element is 40 bytes (FGuid
-    // key at +0, FAIRespawnTimer value at +16, then set bookkeeping). Read the
-    // allocation bitmap as well as the array bounds so free sparse slots can
-    // never be mistaken for live timer entries.
+bool ReadAuthoritativeRespawnTimers(uintptr_t director,std::int64_t gameNow,std::unordered_map<size_t,std::int64_t>& out){
+    out.clear();
+    auto fail=[](int stage){authoritativeTimerFailureStage=stage;return false;};
+    if(!director)return fail(1); // The actor has not streamed into the world.
+    if(!g_Engine->IsObjectLive(director)||!g_Engine->IsA(director,"AiDirector")||byNativeGuid.empty())return fail(2);
+    // The sparse-map reader validates both allocation bits and a stable
+    // header. Candidate offsets additionally require a known spawn GUID.
     struct Header{uintptr_t data;int32_t num,max;uintptr_t allocation;int32_t allocationNum,allocationMax;
         int32_t firstFree,numFree;uintptr_t hash;int32_t hashSize,padding;};
     static_assert(sizeof(Header)==56,"unexpected TMap header layout");
-    Header before{},after{};
-    if(!Mem::Read(director+uintptr_t(offset),before)||before.num<0||before.max<before.num||before.max>10000||
-       before.allocationNum!=before.num||before.allocationMax<before.allocationNum||before.numFree<0||before.numFree>before.num||
-       (before.num&&(!before.data||!before.allocation||
-        !Mem::Readable(reinterpret_cast<void*>(before.data),size_t(before.num)*40)||
-        !Mem::Readable(reinterpret_cast<void*>(before.allocation),size_t((before.num+31)/32)*sizeof(std::uint32_t)))))return false;
-    for(int32_t i=0;i<before.num;++i){
-        std::uint32_t bits=0;if(!Mem::Read(before.allocation+uintptr_t(i/32)*sizeof(bits),bits))return false;
-        if(!(bits&(std::uint32_t(1)<<unsigned(i%32))))continue;
-        const uintptr_t entry=before.data+uintptr_t(i)*40;std::string guid=g_Engine->ReadGuid(entry);
-        auto known=byNativeGuid.find(guid);if(known==byNativeGuid.end())continue;
-        std::int64_t deadline=0;if(!Mem::Read(entry+16,deadline)||deadline<=0||!out.emplace(known->second,deadline).second)return false;
-    }
-    if(!Mem::Read(director+uintptr_t(offset),after)||std::memcmp(&before,&after,sizeof(before))!=0||
-       out.size()>size_t(before.num-before.numFree))return false;
-    return true;
+    auto readAt=[&](int32_t offset,bool requireKnown,std::unordered_map<size_t,std::int64_t>& result,int& stage){
+        result.clear();Header before{},after{};
+        if(!Mem::Read(director+uintptr_t(offset),before)){stage=4;return false;}
+        if(before.num<0||before.max<before.num||before.max>10000||
+           before.numFree<0||before.numFree>before.num||
+           (before.num&&(!before.data||!Mem::Readable(reinterpret_cast<void*>(before.data),size_t(before.num)*40)))){stage=4;return false;}
+        // This build's TMap allocation metadata uses an inline representation
+        // for dense maps: AllocationNum is zero even with ten live entries.
+        // Sparse maps remain unavailable until their bitmap ABI is reviewed.
+        if(before.numFree!=0){stage=4;return false;}
+        if(requireKnown&&!before.num){stage=8;return false;}
+        for(int32_t i=0;i<before.num;++i){
+            const uintptr_t entry=before.data+uintptr_t(i)*40;std::string guid=g_Engine->ReadGuid(entry);
+            auto known=byNativeGuid.find(guid);if(known==byNativeGuid.end())continue;
+            std::int64_t deadline=0;if(!Mem::Read(entry+16,deadline)||deadline<=0||!result.emplace(known->second,deadline).second){stage=6;return false;}
+            if(requireKnown&&(gameNow<=0||static_cast<long double>(deadline)<static_cast<long double>(gameNow)-864000000000.0L||
+               static_cast<long double>(deadline)>static_cast<long double>(gameNow)+6048000000000.0L)){stage=8;return false;}
+        }
+        if(!Mem::Read(director+uintptr_t(offset),after)||std::memcmp(&before,&after,sizeof(before))!=0||
+           result.size()>size_t(before.num-before.numFree)){stage=7;return false;}
+        if(requireKnown&&result.empty()){stage=8;return false;}
+        stage=0;return true;
+    };
+    const int32_t reflected=g_Engine->FindPropertyOffset(director,"RespawnTimerSpawnPointIds");
+    if(reflected>=0){if(reflected>0x2000)return fail(3);int stage=0;if(!readAt(reflected,false,out,stage))return fail(stage);authoritativeTimerFailureStage=0;return true;}
+    // This exact Linux executable strips the AiDirector timer property. A
+    // development-server header survey found the native map at 0x490. Do not
+    // trust it until a known spawn GUID and clock-bounded deadline validate.
+    static const bool reviewedBuild=FileSha256("/proc/self/exe")==
+        "cb738bf78b3cc184c255882868f978c58e849d0a47b89e29634948315870b064";
+    if(!reviewedBuild)return fail(3);
+    static bool validated=false;int stage=0;
+    if(!readAt(0x490,!validated,out,stage))return fail(stage);
+    if(!validated){validated=true;LogMessage("AiDirector timer map validated for the reviewed native layout");}
+    authoritativeTimerFailureStage=0;return true;
 }
 
 bool ValidateTransformLayout(){
@@ -277,8 +295,9 @@ void RefreshNpcStates(){
     auto now=std::chrono::steady_clock::now();std::int64_t gameNow=0;double authoritativeRate=0;
     const bool haveGameClock=ReadAuthoritativeGameTime(gameNow,authoritativeRate);
     std::unordered_map<size_t,std::int64_t> authoritativeTimers;
-    const bool haveAuthoritativeTimers=ReadAuthoritativeRespawnTimers(scanAiDirector,authoritativeTimers);
-    authoritativeTimerCompat=haveAuthoritativeTimers?1:-1;authoritativeTimerCount=static_cast<int>(authoritativeTimers.size());
+    const bool haveAuthoritativeTimers=ReadAuthoritativeRespawnTimers(scanAiDirector,haveGameClock?gameNow:0,authoritativeTimers);
+    authoritativeTimerCompat=scanAiDirector?(haveAuthoritativeTimers?1:(authoritativeTimerFailureStage.load()==8?0:-1)):0;
+    authoritativeTimerCount=static_cast<int>(authoritativeTimers.size());
     int dead=0,ready=0,inactive=0,unloaded=0;
     pthread_mutex_lock(&npcMutex);
     actorToNode.swap(nextActors);
@@ -366,7 +385,7 @@ bool ReadNpcStates(std::vector<NpcStateInfo>& out,double& rate,std::int64_t& upd
 }
 NpcDiagnostics GetNpcDiagnostics(){return {enabled.load(),catalogCompat.load(),registryCompat.load(),identityCompat.load(),
     transformCompat.load(),lifecycleCompat.load(),respawnCompat.load(),dungeonCompat.load(),static_cast<int>(catalog.size()),
-    loadedActors.load(),matchedLive.load(),deadCount.load(),readyCount.load(),inactiveCount.load(),unloadedCount.load(),loadedSpawnPointCount.load(),authoritativeTimerCompat.load(),authoritativeTimerCount.load(),ambiguous.load(),rejected.load(),lastSample.load(),
+    loadedActors.load(),matchedLive.load(),deadCount.load(),readyCount.load(),inactiveCount.load(),unloadedCount.load(),loadedSpawnPointCount.load(),authoritativeTimerCompat.load(),authoritativeTimerFailureStage.load(),authoritativeTimerCount.load(),ambiguous.load(),rejected.load(),lastSample.load(),
     scanActive.load(),scanProgress.load(),scanTotal.load(),completedScans.load(),lastScanMs.load(),maxSliceUs.load(),slowSliceCount.load(),
     lastGenerationWorkUs.load(),lastFinalizeUs.load(),maxFinalizeUs.load(),lastLiveRefreshUs.load(),maxLiveRefreshUs.load(),
     classCacheHits.load(),classCacheMisses.load(),invalidObjectSlots.load(),changedObjectSlots.load(),

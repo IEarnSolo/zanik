@@ -23,7 +23,7 @@ except ModuleNotFoundError:  # Imported as tools.* by repository tests.
     from tools.asset_filesystem import extended_path, read_json as read_json_file
 
 
-RECIPE_VERSION = 26
+RECIPE_VERSION = 27
 GAME_EXE = Path("RSDragonwilds/Binaries/Win64/RSDragonwilds-Win64-Shipping.exe")
 EXPORT_CHECKPOINT = "export-checkpoint.json"
 INCREMENTAL_STATE = "incremental-state.json"
@@ -70,6 +70,7 @@ REVIEWED_LEGACY_GENERATION_RECIPES = {
     "b55a04d10a7c52ac4213b378b48011d23db0d6187e20d5028c64e3c88ceb3d1c",  # recipe 23
     "ecb254cb599b88691de4478e45d83800a73ec09cb6a4d8f89f66cb107adb917b",  # recipe 24
     "4384810573ff9ccc4c4c07a4ffee2be7706f775729047c7e9c15e597b8fcedcd",  # recipe 25
+    "2e0d895917fd12da1ddcd62e61ad8edc67c5cba8d066a48b90385ae10a88f463",  # recipe 26
 }
 RETIRED_FRAGMENT_CRYSTAL_TARGET = \
     "package:RSDragonwilds/Content/Art/UI/NavIcons/T_DR_Icon_Compass_FragmentCrystal"
@@ -380,6 +381,16 @@ def selective_generation_groups(previous_recipe: dict, recipe: dict, prior_state
         and not added_textures
         and not removed_textures
     )
+    reviewed_recipe_27_migration = (
+        legacy_reviewed
+        and current_sha == "482f4557790a06a93ebea8fc3320a94cd8f499b57c4a399f1b6c77529dde0be3"
+        and prior_recipe_version == 26
+        and recipe.get("schemaVersion") == 27
+        and {**old, "schemaVersion": None} == {**new, "schemaVersion": None}
+        and old_required == new_required
+        and not added_textures
+        and not removed_textures
+    )
     if old != new:
         dirty.update({"buildings", "plan-items", "npc", "resources", "quests", "materials", "recipes",
                       "quest-destinations", "item-artwork", "npc-artwork", "resource-artwork", "spell-and-perk-artwork"})
@@ -439,6 +450,11 @@ def selective_generation_groups(previous_recipe: dict, recipe: dict, prior_state
         # The current client adds four recipe routes and changes the material
         # catalog fingerprint. Other generated groups remain byte-identical.
         dirty = {"materials", "recipes"}
+    if reviewed_recipe_27_migration:
+        # The new client changed three raw export files, but every generated
+        # asset has the same semantic content. Rebind the reviewed profile and
+        # source fingerprint without regenerating the validated output tree.
+        dirty = set()
     return dirty
 
 
@@ -1003,6 +1019,21 @@ def reviewed_recipe_26_checkpoint_migration(recorded: dict, actual: dict) -> boo
     return migrated == actual
 
 
+def reviewed_recipe_27_checkpoint_migration(recorded: dict, actual: dict) -> bool:
+    """Rebind only the verified recipe/profile fingerprint for the new client."""
+    old_sha = "2e0d895917fd12da1ddcd62e61ad8edc67c5cba8d066a48b90385ae10a88f463"
+    new_sha = "482f4557790a06a93ebea8fc3320a94cd8f499b57c4a399f1b6c77529dde0be3"
+    if (recorded.get("recipeSha256") != old_sha
+            or actual.get("recipeSha256") != new_sha
+            or not isinstance(recorded.get("fingerprints"), dict)
+            or recorded["fingerprints"].get("recipeSha256") != old_sha):
+        return False
+    migrated = json.loads(json.dumps(recorded))
+    migrated["recipeSha256"] = new_sha
+    migrated["fingerprints"]["recipeSha256"] = new_sha
+    return migrated == actual
+
+
 def recover_or_create_export_checkpoint(temporary: Path, recipe: dict,
                                         reviewed_counts: dict[str, int] | None,
                                         mapping: Path, stage_journal: Path | None) -> dict:
@@ -1011,7 +1042,8 @@ def recover_or_create_export_checkpoint(temporary: Path, recipe: dict,
     if checkpoint_path.is_file():
         recorded = read_operational_json(checkpoint_path)
         if recorded != actual:
-            if not reviewed_recipe_26_checkpoint_migration(recorded, actual):
+            if not (reviewed_recipe_26_checkpoint_migration(recorded, actual)
+                    or reviewed_recipe_27_checkpoint_migration(recorded, actual)):
                 raise RuntimeError("retained export checkpoint no longer matches the verified export workspace")
             write_json_atomic(checkpoint_path, actual)
     else:

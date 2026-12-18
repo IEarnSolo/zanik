@@ -1028,6 +1028,9 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"displayNameRecords\":" + std::to_string(d.displayNameRecords) +
             ",\"spawnedPawns\":" + std::to_string(d.spawnedPawns) +
             ",\"worldLocations\":" + std::to_string(d.worldLocations) +
+            ",\"mapLocations\":" + std::to_string(d.mapLocations) +
+            ",\"mapProjectionFailures\":" + std::to_string(d.mapProjectionFailures) +
+            ",\"mapEntranceRejected\":" + std::to_string(d.mapEntranceRejected) +
             ",\"regionLookupAttempts\":" + std::to_string(d.regionLookupAttempts) +
             ",\"playersProduced\":" + std::to_string(d.playersProduced) +
             ",\"pingCompatibility\":" + std::to_string(d.pingCompatibility) +
@@ -1104,7 +1107,7 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"catalogNodes\":"+std::to_string(d.catalogNodes)+",\"loadedActors\":"+std::to_string(d.loadedActors)+
             ",\"matchedLiveNodes\":"+std::to_string(d.matchedLiveNodes)+",\"deadNodes\":"+std::to_string(d.deadNodes)+",\"readyNodes\":"+std::to_string(d.readyNodes)+
             ",\"inactiveNodes\":"+std::to_string(d.inactiveNodes)+",\"unloadedNodes\":"+std::to_string(d.unloadedNodes)+
-            ",\"loadedSpawnPoints\":"+std::to_string(d.loadedSpawnPoints)+",\"authoritativeTimerCompatibility\":"+std::to_string(d.authoritativeTimerCompatibility)+",\"authoritativeRespawnTimers\":"+std::to_string(d.authoritativeRespawnTimers)+",\"ambiguousMatches\":"+std::to_string(d.ambiguousMatches)+
+            ",\"loadedSpawnPoints\":"+std::to_string(d.loadedSpawnPoints)+",\"authoritativeTimerCompatibility\":"+std::to_string(d.authoritativeTimerCompatibility)+",\"authoritativeTimerFailureStage\":"+std::to_string(d.authoritativeTimerFailureStage)+",\"authoritativeRespawnTimers\":"+std::to_string(d.authoritativeRespawnTimers)+",\"ambiguousMatches\":"+std::to_string(d.ambiguousMatches)+
             ",\"rejectedActors\":"+std::to_string(d.rejectedActors)+",\"lastSample\":"+std::to_string(d.lastSample)+
             ",\"scanInProgress\":"+std::to_string(d.scanInProgress)+",\"scannedObjects\":"+std::to_string(d.scannedObjects)+
             ",\"totalObjects\":"+std::to_string(d.totalObjects)+",\"completedScans\":"+std::to_string(d.completedScans)+
@@ -1221,6 +1224,8 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"npcTransformCompatibility\":" + std::to_string(npcs.transformCompatibility) +
             ",\"npcLifecycleCompatibility\":" + std::to_string(npcs.lifecycleCompatibility) +
             ",\"npcRespawnCompatibility\":" + std::to_string(npcs.respawnCompatibility) +
+            ",\"npcAuthoritativeTimerCompatibility\":" + std::to_string(npcs.authoritativeTimerCompatibility) +
+            ",\"npcAuthoritativeTimerFailureStage\":" + std::to_string(npcs.authoritativeTimerFailureStage) +
             ",\"npcDungeonExclusionCompatibility\":" + std::to_string(npcs.dungeonExclusionCompatibility) +
             ",\"npcLastGenerationWorkMicroseconds\":" + std::to_string(npcs.lastGenerationWorkMicroseconds) +
             ",\"npcLastFinalizationMicroseconds\":" + std::to_string(npcs.lastFinalizationMicroseconds) +
@@ -1359,6 +1364,9 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"adminFreeBuildingClientRestores\":" + std::to_string(freeBuildingStages.clientRestores) +
             ",\"adminFreeBuildingClientRefreshes\":" + std::to_string(freeBuildingStages.clientRefreshes) +
             ",\"adminFreeBuildingClientRefreshFailures\":" + std::to_string(freeBuildingStages.clientRefreshFailures) +
+            ",\"adminFreeBuildingClientRefreshDeferred\":" + std::to_string(freeBuildingStages.clientRefreshDeferred) +
+            ",\"adminFreeBuildingClientReconcileMaximumMicroseconds\":" + std::to_string(freeBuildingStages.clientReconcileMaximumMicroseconds) +
+            ",\"adminFreeBuildingClientReconcileSlowCalls\":" + std::to_string(freeBuildingStages.clientReconcileSlowCalls) +
             ",\"adminFreeBuildingClientOverrideFailures\":" + std::to_string(freeBuildingStages.clientOverrideFailures) +
             ",\"adminFreeBuildingClientCreateFailures\":" + std::to_string(freeBuildingStages.clientCreateFailures) +
             ",\"adminFreeBuildingClientSourceFailures\":" + std::to_string(freeBuildingStages.clientSourceFailures) +
@@ -1476,6 +1484,12 @@ void Handle(int fd,std::string* performanceRoute=nullptr) {
             ",\"playerDisplayNameRecords\":" + std::to_string(players.displayNameRecords) +
             ",\"spawnedPawns\":" + std::to_string(players.spawnedPawns) +
             ",\"worldLocations\":" + std::to_string(players.worldLocations) +
+            ",\"mapLocations\":" + std::to_string(players.mapLocations) +
+            ",\"mapProjectionFailures\":" + std::to_string(players.mapProjectionFailures) +
+            ",\"mapEntranceRejected\":" + std::to_string(players.mapEntranceRejected) +
+            ",\"mapPlayerPositionCompatibility\":" + std::to_string(
+                onlinePlayers == 0 || players.worldLocations < static_cast<int>(onlinePlayers)
+                    ? 0 : players.mapLocations >= static_cast<int>(onlinePlayers) ? 1 : -1) +
             ",\"updater\":" + UpdateStateJson() +
             ",\"gameUpdate\":" + GameUpdateStateJson() +
             ",\"backupRetention\":" + BackupRetentionStateJson() + "}");

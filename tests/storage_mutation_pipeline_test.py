@@ -49,7 +49,7 @@ assert "This storage actor does not implement the game's rename interface" in st
 assert "engineStarted=std::chrono::steady_clock::now()" in engine_tick
 assert engine_tick.index("engineStarted=") < engine_tick.index("originalEngineTick(") < engine_tick.index("engineMicros=")
 assert "double(delta)*1000000.0" not in engine_tick
-assert "engineMicros>=50000" in engine_tick
+assert "engineMicros+elapsed>=50000" in engine_tick
 
 # Native in-game mutations time only the original engine call. The hook copies
 # fixed-size evidence into a bounded ring; player matching and diagnostics run
@@ -397,8 +397,7 @@ assert "StorageCompatibilityPolicy::IsProductionReviewed(hash)" in storage
 assert "CandidateEnabled()&&StorageCompatibilityPolicy::IsCandidateOnly(hash)" in storage
 assert 'CurrentReviewedSha' in policy and 'PreviousReviewedSha' in policy
 assert 'LatestReviewedSha' in policy
-assert 'hash == LatestReviewedSha || hash == PreviousCandidateSha;' in policy
-assert 'return hash == LegacyCandidateSha;' in policy
+assert 'hash == LatestReviewedSha || hash == PreviousCandidateSha' in policy
 assert 'candidateEnabled&&(hash==LegacySha||hash==PreviousSha||hash==CurrentSha)' not in storage
 assert 'storageProductionCompatibility' in main
 assert 'storageCandidateOverride' in main

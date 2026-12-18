@@ -145,6 +145,10 @@ int main() {
     stored.mapAtDungeonEntrance = true;
     assert(Status::MapPlayersJson({stored}, "world-map-1.0.0.2", 987654) ==
            R"({"updatedAt":987654,"assetVersion":"world-map-1.0.0.2","players":[{"id":"abc123","name":"Ada <Admin>","x":0.25000000,"y":0.75000000,"location":"Temple <Woods>","dungeonEntrance":true}]})");
+    stored.hasMapLocation = false;
+    assert(Status::MapPlayersJson({stored}, "world-map-1.0.0.2", 987654) ==
+           R"({"updatedAt":987654,"assetVersion":"world-map-1.0.0.2","players":[{"id":"abc123","name":"Ada <Admin>","location":"Temple <Woods>","dungeonEntrance":true}]})");
+    stored.hasMapLocation = true;
     DomEngine::LodestoneInfo lodestone;
     lodestone.id="opaque-a";lodestone.mapX=0.125;lodestone.mapY=0.875;
     lodestone.worldLocation={123.25,-456.75,78.0};

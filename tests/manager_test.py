@@ -37,7 +37,7 @@ from manager.zanik_manager.profiles import (ProfileStore, ServerProfile, is_loca
                                              normalize_origin, remove_profile, rename_profile)
 from manager.zanik_manager.preferences import PreferenceStore, preferred_profile_index
 from manager.zanik_manager.payload_contract import compatibility_presentation, compatibility_summary, contract_from_entries
-from manager.zanik_manager.pterodactyl import PterodactylClient, PterodactylError, Response, api_file_path
+from manager.zanik_manager.pterodactyl import PterodactylClient, PterodactylError, Response, api_file_path, urllib_transport
 from manager.zanik_manager.security import credential_target, redact
 from manager.zanik_manager.support import create_support_bundle
 from tools.prune_pyside_runtime import KEEP_FILES, prune
@@ -988,12 +988,23 @@ class ManagerTests(unittest.TestCase):
                         if entry["recipe"]["schemaVersion"] == 12)
         recipe14 = next(entry for entry in history["recipes"]
                         if entry["recipe"]["schemaVersion"] == 14)
+        recipe26 = next(entry for entry in history["recipes"]
+                        if entry["recipe"]["schemaVersion"] == 26)
         self.assertEqual(contract["extractionRecipeVersion"], recipe["schemaVersion"])
         self.assertEqual(contract["compatibilityProfileVersion"], recipe["catalogProfile"]["version"])
         self.assertEqual(contract["extractionRecipeSha256"], hashlib.sha256(
             (ROOT / "asset-tools/extraction-recipes.json").read_bytes()).hexdigest())
-        self.assertEqual(contract["extractionRecipeVersion"], 26)
+        self.assertEqual(contract["extractionRecipeVersion"], 27)
         self.assertNotEqual(contract["extractionRecipeSha256"], recipe12["sha256"])
+        prior_reviewed = asset_contract_presentation({
+            "installed": True,
+            "valid": False,
+            "extractionRecipeVersion": 26,
+            "compatibilityProfileVersion": recipe26["recipe"]["catalogProfile"]["version"],
+            "extractionRecipeSha256": recipe26["sha256"],
+        }, "0.2.103", contract)
+        self.assertEqual(prior_reviewed["state"], "available")
+        self.assertIn("Refresh available", prior_reviewed["text"])
         stale = asset_contract_presentation({
             "installed": True,
             "valid": False,
@@ -1166,6 +1177,27 @@ class ManagerTests(unittest.TestCase):
             calls.append((method, url))
             if url.endswith("/power"):
                 return Response(500, b'', {})
+            if url.endswith("/resources"):
+                return Response(200, b'{"attributes":{"current_state":"running","resources":{"uptime":10}}}', {})
+            raise AssertionError(url)
+        client = PterodactylClient("https://panel.example", "secret", transport, retry_seconds=0)
+        client.power("dev", "start")
+        self.assertEqual([method for method, _url in calls], ["POST", "GET"])
+
+    def test_socket_read_timeout_is_reported_as_transient_connection_error(self):
+        with mock.patch("manager.zanik_manager.pterodactyl.urllib.request.urlopen",
+                        side_effect=TimeoutError("The read operation timed out")):
+            with self.assertRaises(PterodactylError) as raised:
+                urllib_transport("POST", "https://panel.example/power", {}, b"{}", 1)
+        self.assertIsNone(raised.exception.status)
+        self.assertIn("timed out", str(raised.exception))
+
+    def test_power_socket_timeout_reconciles_without_replaying_start(self):
+        calls = []
+        def transport(method, url, headers, body, timeout):
+            calls.append((method, url))
+            if url.endswith("/power"):
+                raise PterodactylError("The read operation timed out")
             if url.endswith("/resources"):
                 return Response(200, b'{"attributes":{"current_state":"running","resources":{"uptime":10}}}', {})
             raise AssertionError(url)

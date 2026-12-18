@@ -2,6 +2,28 @@
 
 All notable changes to Zanik are documented here.
 
+## [0.2.104] - 2026-12-17
+
+### Changed
+
+- Review Dragonwilds dedicated-server build 27442398 and Windows-client build 27443598 across native compatibility, Recent Activity, managed updates, and generated website assets.
+- Refresh the licensed-client asset profile to recipe 27. The new client retains all 5,306 generated asset paths and the reviewed building, item, material, perk, spell, quest, recipe, NPC, resource, and world-map catalog counts.
+
+### Fixed
+
+- Update build-specific storage, gravestone, resource, teleport, region, and activity-testing offsets with static signatures and fail-closed runtime gates.
+- Protect both executable pages when a native building-validation hook crosses a page boundary, and select the reviewed gravestone registry signature for this build.
+- Verify the game-time provider ABI used for resource respawn timing and reject altered signatures.
+- Make Zanik Manager reconcile an ambiguous panel power timeout against the actual server state before retrying, so a completed start is not replayed.
+- Rebind the recipe-26 asset export checkpoint to recipe 27 only when the retained game inputs and every export fingerprint still match.
+- Keep authenticated per-player inventory diagnostics separate from public update-status fields in compatibility reports.
+- Report NPC respawn-timer compatibility as pending until its authoritative world actor streams in, with its own update-status gate.
+- Remove free building's full Unreal registry and name-pool scans from the game-thread login path, add bounded client-refresh retry and timing diagnostics, and count total frame hitches including Zanik work.
+- Use a worker-published online-player snapshot for storage autofill and player recipe tracking, avoiding a full player rediscovery and blocking target lock during game-thread dispatch.
+- Read the authoritative NPC respawn-timer map through its reviewed native layout when Linux reflection omits the property, and require a known spawn GUID and clock-bounded deadline before reporting timers.
+- Keep online players listed on the live map during temporary position-projection gaps, safely fall back from an invalid dungeon entrance to the pawn position, and expose projection diagnostics for live compatibility checks.
+- Bound recipe, quest, and Recent Activity player-component and catalog discovery to short worker slices during login and initialization; remove executable hashing from player lookups and defer free-building refresh when its validated worker cache is not ready.
+
 ## [0.2.103] - 2026-12-11
 
 ### Changed

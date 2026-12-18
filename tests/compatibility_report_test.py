@@ -14,6 +14,8 @@ registry = {
     "capabilities": [
         {"id": "native", "category": "native", "runtimeStatusFields": ["nativeCompatibility"],
          "runtimeDiagnosticFields": ["nativeFailures"],
+         "publicRedactionFields": ["nativeFailures"],
+         "endpointDiagnosticFields": ["privatePlayerState"],
          "staticChecks": ["signature"], "diagnosticsEndpoint": "/api/native", "persistence": [],
          "assets": [], "failureBoundary": "native only", "tests": ["negative"]},
         {"id": "network", "category": "native", "runtimeStatusFields": [
@@ -33,8 +35,10 @@ report = MODULE.build_report(registry, {"nativeCompatibility": 1, "nativeFailure
                                        "configuration": {"installMode": "wrapper"}}, provenance)
 assert report["summary"] == {"compatible": 2, "pending": 1, "disabled": 0, "not-applicable": 0, "incompatible": 0}
 assert "`nativeCompatibility`=1" in MODULE.markdown(report)
-assert "`nativeFailures`=0" in MODULE.markdown(report)
-assert report["capabilities"][0]["runtimeDiagnostics"] == [{"path": "nativeFailures", "value": 0}]
+assert "`nativeFailures`=\"redacted-public-report\"" in MODULE.markdown(report)
+assert report["capabilities"][0]["runtimeDiagnostics"] == [
+    {"path": "nativeFailures", "value": "redacted-public-report"}]
+assert report["capabilities"][0]["endpointDiagnosticFields"] == ["privatePlayerState"]
 
 report = MODULE.build_report(registry, {"nativeCompatibility": -1, "nativeFailures": 0, "network": {"compatibility": 1},
                                        "configuration": {"installMode": "replace-executable"}}, provenance)
@@ -48,10 +52,24 @@ except ValueError as error:
 else:
     raise AssertionError("missing status field did not fail closed")
 
+bad_redaction = json.loads(json.dumps(registry))
+bad_redaction["capabilities"][0]["publicRedactionFields"] = ["missingDiagnostic"]
+try:
+    MODULE.build_report(bad_redaction, {"nativeCompatibility": 1, "nativeFailures": 0,
+                                        "network": {"compatibility": 1},
+                                        "configuration": {"installMode": "wrapper"}}, provenance)
+except ValueError as error:
+    assert "public redaction field outside its diagnostics" in str(error)
+else:
+    raise AssertionError("invalid report redaction did not fail closed")
+
 real = json.loads((ROOT / "deploy/compatibility-capabilities.json").read_text())
 ids = [item["id"] for item in real["capabilities"]]
 assert len(ids) == len(set(ids)) and {"player-quests", "home-teleport", "native-inventory-attribution", "website-assets", "game-update-lifecycle"} <= set(ids)
 for item in real["capabilities"]:
     assert item["runtimeStatusFields"] and item["diagnosticsEndpoint"] and item["failureBoundary"] and item["tests"] and item["liveValidation"]
+for capability_id in ("admin-player-inventory", "admin-inventory-withdrawal"):
+    item = next(item for item in real["capabilities"] if item["id"] == capability_id)
+    assert item["endpointDiagnosticFields"] and item["runtimeDiagnosticFields"] == []
 
 print("compatibility report tests passed")

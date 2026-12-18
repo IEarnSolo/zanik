@@ -45,8 +45,9 @@ constexpr const char* CurrentSha=StorageCompatibilityPolicy::CurrentReviewedSha.
 constexpr const char* LatestSha=StorageCompatibilityPolicy::LatestReviewedSha.data();
 constexpr const char* CandidateSha=StorageCompatibilityPolicy::CandidateSha.data();
 constexpr const char* NewCandidateSha=StorageCompatibilityPolicy::NewCandidateSha.data();
+constexpr const char* UpdatedCandidateSha=StorageCompatibilityPolicy::UpdatedCandidateSha.data();
 constexpr const char* PreviousCandidateSha=StorageCompatibilityPolicy::PreviousCandidateSha.data();
-bool UsesCurrentAbi(const std::string& hash){return hash==CandidateSha||hash==NewCandidateSha;}
+bool UsesCurrentAbi(const std::string& hash){return hash==CandidateSha||hash==NewCandidateSha||hash==UpdatedCandidateSha;}
 bool CandidateEnabled(){const char*candidate=std::getenv("ZANIK_STORAGE_PERFORMANCE_CANDIDATE");struct stat marker{};const std::string markerPath=RuntimePaths::DataFile("storage-performance-candidate");return (candidate&&std::string(candidate)=="1")||stat(markerPath.c_str(),&marker)==0;}
 bool ExpectedSha(const std::string& hash){return StorageCompatibilityPolicy::IsProductionReviewed(hash)||(CandidateEnabled()&&StorageCompatibilityPolicy::IsCandidateOnly(hash));}
 bool ExpectedDispatcherSha(const std::string& hash){return ExpectedSha(hash)||hash=="49512c0ee933c3ee4dda5fb5c2f0a25e66d7f26e34795c45b91b5c1d12b61b0c"||hash==LegacySha||hash==PreviousSha||hash==CurrentSha;}
@@ -105,11 +106,13 @@ StorageOffsets OffsetsFor(const std::string& hash){
     else if(hash==PreviousCandidateSha)value={0x0A669E70,0x0A66AA00,0x0A66C540,0x0A66F5D0,0x0A66B9D0,0x0A6783A0,0x0A3E99B0,0x04A94480,0x04A9C330,0x07ACAF90,0x0A0FDA60,0x0A0FDCD0,0x0A0FE0B0,0x04ADAB60,0x079DB8A0,0x04A2A9F0,0x0A3C4F30,0x0A68C010,0x0AAD4730,0x0A6900F0,0x0A0FDBA0,0x080A8980,0x0A695870,0x0A696710,0x0A697100,0x0A6B6A50};
     else if(hash==CandidateSha)value={0x0A7762F0,0x0A776E80,0x0A7789C0,0x0A77A490,0x0A777E50,0x0A783190,0x0A4AE900,0x04B30480,0x04B38330,0x07B66FF0,0x0A1CC820,0x0A1CCA90,0x0A1CCE70,0x04B76B60,0x07A77860,0x04AC69F0,0x0A4A0AE0,0x0A79A460,0x0AC32CC0,0x0A79E4A0,0x0A1CC960,0x08144D50,0x0A7A42E0,0x0A7A5180,0x0A774340,0x0A7CA340};
     else if(hash==NewCandidateSha)value={0x0A776150,0x0A776CE0,0x0A778820,0x0A77A2F0,0x0A777CB0,0x0A782FF0,0x0A4AE900,0x04B30480,0x04B38330,0x07B66FF0,0x0A1CC820,0x0A1CCA90,0x0A1CCE70,0x04B76B60,0x07A77860,0x04AC69F0,0x0A4A0AE0,0x0A79A300,0x0AC32B10,0x0A79E340,0x0A1CC960,0x08144D50,0x0A7A41C0,0x0A7A5060,0x0A7741A0,0x0A7CA190};
+    else if(hash==UpdatedCandidateSha)value={0x0A776470,0x0A777000,0x0A778B40,0x0A77A610,0x0A777FD0,0x0A783310,0x0A4AEB70,0x04B30480,0x04B38330,0x07B66FF0,0x0A1CC8C0,0x0A1CCB30,0x0A1CCF10,0x04B76B60,0x07A77860,0x04AC69F0,0x0A4A0B60,0x0A79A620,0x0AC32E90,0x0A79E660,0x0A1CCA00,0x08144D50,0x0A7A44E0,0x0A7A5380,0x0A7744C0,0x0A7CA4B0};
     if(hash==CurrentSha){value.canAddItem=0x0A66A2C0;value.addItem=0x0A675B00;value.copyItem=0x0A68C180;value.getItemPowerLevel=0x0A68BF00;value.canHaveMasterworkUpgrade=0x0A68D9C0;value.applyMasterworkUpgrade=0x0A68D760;value.onRepMasterworkUpgrades=0x0A68DD50;value.addLoadoutItemToSlot=0x0A6B5F30;value.removeLoadoutItem=0x0A6B61A0;}
     else if(hash==LatestSha){value.canAddItem=0x0A66A360;value.addItem=0x0A675BA0;value.copyItem=0x0A68C220;value.getItemPowerLevel=0x0A68BFA0;value.canHaveMasterworkUpgrade=0x0A68DA60;value.applyMasterworkUpgrade=0x0A68D800;value.onRepMasterworkUpgrades=0x0A68DDF0;value.addLoadoutItemToSlot=0x0A6B5FD0;value.removeLoadoutItem=0x0A6B6240;}
     else if(hash==PreviousCandidateSha){value.canAddItem=0x0A66A900;value.addItem=0x0A676140;value.copyItem=0x0A68C7C0;value.getItemPowerLevel=0x0A68C540;value.canHaveMasterworkUpgrade=0x0A68E000;value.applyMasterworkUpgrade=0x0A68DDA0;value.onRepMasterworkUpgrades=0x0A68E390;value.addLoadoutItemToSlot=0x0A6B6570;value.removeLoadoutItem=0x0A6B67E0;}
     else if(hash==CandidateSha){value.canAddItem=0x0A776D80;value.addItem=0x0A780F30;value.copyItem=0x0A79AD40;value.getItemPowerLevel=0x0A79A9B0;value.canHaveMasterworkUpgrade=0x0A79C580;value.applyMasterworkUpgrade=0x0A79C320;value.onRepMasterworkUpgrades=0x0A79C910;value.addLoadoutItemToSlot=0x0A7C9E60;value.removeLoadoutItem=0x0A7CA0D0;}
     else if(hash==NewCandidateSha){value.canAddItem=0x0A776BE0;value.addItem=0x0A780D90;value.copyItem=0x0A79ABE0;value.getItemPowerLevel=0x0A79A850;value.canHaveMasterworkUpgrade=0x0A79C420;value.applyMasterworkUpgrade=0x0A79C1C0;value.onRepMasterworkUpgrades=0x0A79C7B0;value.addLoadoutItemToSlot=0x0A7C9CB0;value.removeLoadoutItem=0x0A7C9F20;}
+    else if(hash==UpdatedCandidateSha){value.canAddItem=0x0A776F00;value.addItem=0x0A7810B0;value.copyItem=0x0A79AF00;value.getItemPowerLevel=0x0A79AB70;value.canHaveMasterworkUpgrade=0x0A79C740;value.applyMasterworkUpgrade=0x0A79C4E0;value.onRepMasterworkUpgrades=0x0A79CAD0;value.addLoadoutItemToSlot=0x0A7C9FD0;value.removeLoadoutItem=0x0A7CA240;}
     return value;
 }
 std::atomic<uintptr_t> cachedDisplayTextOffset{0};
@@ -290,6 +293,7 @@ std::atomic<std::uint64_t> freeBuildingSuppressions{0},freeBuildingAttributionDr
 std::atomic<std::uint64_t> freeBuildingClientOverrides{0},freeBuildingClientRestores{0},freeBuildingClientOverrideFailures{0};
 std::atomic<std::uint64_t> freeBuildingClientCreateFailures{0},freeBuildingClientSourceFailures{0},freeBuildingClientApplyFailures{0};
 std::atomic<std::uint64_t> freeBuildingClientRefreshes{0},freeBuildingClientRefreshFailures{0};
+std::atomic<std::uint64_t> freeBuildingClientRefreshDeferred{0},freeBuildingClientReconcileMaximumMicros{0},freeBuildingClientReconcileSlowCalls{0};
 std::atomic<int> freeBuildingClientSourceFailureStage{0};
 std::atomic<int> freeBuildingClientInitFailureStage{0};
 std::atomic<int> freeBuildingStringToNameFieldCount{0},freeBuildingStringToNameInputOffset{-1},freeBuildingStringToNameReturnOffset{-1};
@@ -346,7 +350,6 @@ uintptr_t freeBuildingMarkPropertyDirtyFunction=0,freeBuildingNetPushModelHelper
 uintptr_t freeBuildingGetSettingValueFunction=0,freeBuildingDifficultyFunctionLibrary=0;
 uintptr_t freeBuildingClientRefreshFunction=0;
 std::uint32_t freeBuildingDifficultyPropertyNameIndex=0;
-uintptr_t freeBuildingDifficultyTagAsset=0;std::uint64_t freeBuildingDifficultyTagAssetIdentity=0;
 struct DifficultySettingEntry { std::uint32_t nameIndex=0,nameNumber=0;float value=0; };
 static_assert(sizeof(DifficultySettingEntry)==12);
 struct FreeBuildingDifficultyState {
@@ -360,6 +363,7 @@ struct FreeBuildingDifficultyState {
     bool baselineCaptured=false;
     bool appliedEnabled=false,applied=false;
     bool refreshPending=false;
+    unsigned refreshAttempts=0;
     std::chrono::steady_clock::time_point refreshNotBefore{};
 };
 std::unordered_map<std::string,FreeBuildingDifficultyState> freeBuildingDifficultyStates;
@@ -911,7 +915,14 @@ void ProcessOneStorageAction(){
     if(!activeRequest){const auto tail=requestTail.load(std::memory_order_relaxed),head=requestHead.load(std::memory_order_acquire);if(tail==head)return;activeRequest=requestRing[tail%QueueCapacity];requestTail.store(tail+1,std::memory_order_release);if(!activeRequest)return;if(activeRequest->operation=="autofill"&&activeRequest->autofillReconciledAtMicros){activeRequest->autofillDispatchedAtMicros=MonotonicMicros();if(activeRequest->autofillDispatchedAtMicros>=activeRequest->autofillReconciledAtMicros)RecordAutofillLatency(autofillReconcileToDispatchLastMicros,autofillReconcileToDispatchMaximumMicros,activeRequest->autofillDispatchedAtMicros-activeRequest->autofillReconciledAtMicros);}if(activeRequest->state.load()!=JobState::RollingBack)activeRequest->state.store(JobState::Running);activeRequest->updatedUnix.store(UnixNow());++runningJobs;}
     Request&r=*activeRequest;const bool rolling=r.state.load()==JobState::RollingBack;if((rolling&&r.rollbackIndex.load()==0)||(!rolling&&r.actionIndex.load()>=r.actions.size())){if(rolling){const int code=r.resultCode.load();FinishJob(r,false,code?code:-2);}else if(r.finishAsFailure.load())FinishJob(r,false,r.resultCode.load()?r.resultCode.load():-2);else if(r.operation=="transfer_ownership"){r.state=JobState::Persisting;r.updatedUnix=UnixNow();runningJobs.fetch_sub(1);activeRequest=nullptr;return;}else FinishJob(r,true,r.resultCode.load()==2?2:1);runningJobs.fetch_sub(1);activeRequest=nullptr;return;}
     if(r.cancelled.load()){FinishJob(r,false,-7);runningJobs.fetch_sub(1);activeRequest=nullptr;return;}
-    if(!rolling&&r.requiresTargetOnline&&r.actionIndex.load()==0){bool online=false;for(const auto&player:g_Engine->GetAllPlayers())if(player.characterGuid==r.targetGuid&&player.spawned&&player.controllerPtr){online=true;break;}if(!online){r.resultCode=-16;FinishJob(r,false,-16);runningJobs.fetch_sub(1);activeRequest=nullptr;return;}}
+    if(!rolling&&r.requiresTargetOnline&&r.actionIndex.load()==0){
+        const auto& first=r.actions.front();
+        const int online=GetCachedPlayerOnline(r.targetGuid,first.controller);
+        if(online<0)return; // The worker is publishing a snapshot; retry next tick.
+        if(!online||!IdentityMatches(first.controller,first.controllerIdentity)){
+            r.resultCode=-16;FinishJob(r,false,-16);runningJobs.fetch_sub(1);activeRequest=nullptr;return;
+        }
+    }
     const NativeAction action=rolling?r.rollback[r.rollbackIndex.load()-1]:r.actions[r.actionIndex.load()];const auto started=std::chrono::steady_clock::now();const bool ok=RunNativeAction(r,action);const auto micros=std::uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-started).count());auto& maximum=familyMaximum[size_t(action.family)];if(micros>maximum.load())maximum.store(micros);if(micros>maximumMicros.load())maximumMicros.store(micros);
     const bool nativeGameAction=action.kind==ActionKind::Add||action.kind==ActionKind::AddMasterwork||action.kind==ActionKind::CopyItem||action.kind==ActionKind::Remove||action.kind==ActionKind::Move||action.kind==ActionKind::EquipHeld||action.kind==ActionKind::UnequipHeld||action.kind==ActionKind::RelocateHeld||action.kind==ActionKind::SetStack||action.kind==ActionKind::RenameConstruct||action.kind==ActionKind::RenameSet||action.kind==ActionKind::LinkableSet||action.kind==ActionKind::OwnershipSet;
     PerformanceTrace::Record("storage",r.operation.c_str(),micros,r.adminId.c_str(),'p',"website",nativeGameAction?PerformanceTrace::TimingScope::NativeGame:PerformanceTrace::TimingScope::Zanik);if(micros>=GameThreadLimit(action.family)){familyCircuitBroken[size_t(action.family)]=true;if(r.resultCode.load()==0)r.resultCode=2;}
@@ -952,7 +963,28 @@ bool HookRemoveFromSlot(void*source,int slot,int quantity,void*controller){
     nativeMutationCalls.fetch_add(1,std::memory_order_relaxed);UpdateMaximum(nativeMutationMaximumMicros,nativeMicros);if(!suppressObservedMutation){const auto captureStarted=std::chrono::steady_clock::now();ObservedMutationEvent event{ObservedMutationKind::Remove,reinterpret_cast<uintptr_t>(source),0,reinterpret_cast<uintptr_t>(controller),nativeMicros,0,result};event.observedAtMicros=MonotonicMicros();event.sourceSlot=slot;PublishObservedMutation(event,captureStarted);}return result;
 }
 template<typename Function> bool InstallObservedMutationHook(uintptr_t moduleBase,uintptr_t moduleEnd,uintptr_t offset,const unsigned char*signature,std::size_t bytes,uintptr_t hook,Function&original){
-    if(original)return true;if(bytes>64||moduleBase+offset<moduleBase||moduleBase+offset+bytes>moduleEnd)return false;auto*target=reinterpret_cast<unsigned char*>(moduleBase+offset);if(std::memcmp(target,signature,bytes))return false;auto*trampoline=static_cast<unsigned char*>(mmap(nullptr,64,PROT_READ|PROT_WRITE|PROT_EXEC,MAP_PRIVATE|MAP_ANONYMOUS,-1,0));if(trampoline==MAP_FAILED)return false;std::memcpy(trampoline,target,bytes);WriteRegisterPreservingJump(trampoline+bytes,reinterpret_cast<uintptr_t>(target+bytes));original=reinterpret_cast<Function>(trampoline);long pageSize=sysconf(_SC_PAGESIZE);uintptr_t page=reinterpret_cast<uintptr_t>(target)&~(uintptr_t(pageSize)-1);if(mprotect(reinterpret_cast<void*>(page),size_t(pageSize),PROT_READ|PROT_WRITE|PROT_EXEC)!=0){original=nullptr;munmap(trampoline,64);return false;}unsigned char patch[64];std::memset(patch,0x90,bytes);WriteJump(patch,hook);std::memcpy(target,patch,bytes);__builtin___clear_cache(reinterpret_cast<char*>(target),reinterpret_cast<char*>(target+bytes));mprotect(reinterpret_cast<void*>(page),size_t(pageSize),PROT_READ|PROT_EXEC);return true;
+    if(original)return true;
+    if(bytes<12||bytes>64||moduleBase+offset<moduleBase||moduleBase+offset+bytes>moduleEnd)return false;
+    auto*target=reinterpret_cast<unsigned char*>(moduleBase+offset);
+    if(std::memcmp(target,signature,bytes))return false;
+    const long pageSize=sysconf(_SC_PAGESIZE);
+    if(pageSize<=0||((pageSize&(pageSize-1))!=0))return false;
+    const uintptr_t start=reinterpret_cast<uintptr_t>(target);
+    const uintptr_t page=start&~(uintptr_t(pageSize)-1);
+    const std::size_t protectedBytes=((start+bytes-1)&~(uintptr_t(pageSize)-1))+std::size_t(pageSize)-page;
+    auto*trampoline=static_cast<unsigned char*>(mmap(nullptr,128,PROT_READ|PROT_WRITE|PROT_EXEC,MAP_PRIVATE|MAP_ANONYMOUS,-1,0));
+    if(trampoline==MAP_FAILED)return false;
+    std::memcpy(trampoline,target,bytes);
+    WriteRegisterPreservingJump(trampoline+bytes,reinterpret_cast<uintptr_t>(target+bytes));
+    original=reinterpret_cast<Function>(trampoline);
+    if(mprotect(reinterpret_cast<void*>(page),protectedBytes,PROT_READ|PROT_WRITE|PROT_EXEC)!=0){
+        original=nullptr;munmap(trampoline,128);return false;
+    }
+    unsigned char patch[64];std::memset(patch,0x90,bytes);WriteJump(patch,hook);
+    std::memcpy(target,patch,bytes);
+    __builtin___clear_cache(reinterpret_cast<char*>(target),reinterpret_cast<char*>(target+bytes));
+    mprotect(reinterpret_cast<void*>(page),protectedBytes,PROT_READ|PROT_EXEC);
+    return true;
 }
 bool InstallObservedMutationHooks(uintptr_t moduleBase,uintptr_t moduleEnd,const StorageOffsets&offsets){
     const unsigned char moveSignature[MoveItemHookBytes]={0x55,0x53,0x50,0x4c,0x89,0xc0,0x48,0x89,0xfb,0x4c,0x8b,0x17};
@@ -1074,7 +1106,8 @@ void HookOnBuildingPlaced(void*piece,void*controller){
 }
 bool InstallCurrentBuildingPlacementHook(const std::string&hash,uintptr_t moduleBase,uintptr_t moduleEnd){
     if(!UsesCurrentAbi(hash))return true;
-    constexpr uintptr_t OnPlacedOffset=0x0A4B07E0,ForceCompletionOffset=0x0A4B0490;
+    const uintptr_t OnPlacedOffset=hash==UpdatedCandidateSha?0x0A4B0A50:0x0A4B07E0;
+    const uintptr_t ForceCompletionOffset=hash==UpdatedCandidateSha?0x0A4B0700:0x0A4B0490;
     const unsigned char onPlacedSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x81,0xec,0x78,0x01,0x00,0x00};
     const unsigned char forceSignature[]={0x41,0x57,0x41,0x56,0x53,0x48,0x89,0xf3,0x49,0x89,0xfe,0x48,0x8b,0x07};
     if(moduleBase+ForceCompletionOffset<moduleBase||moduleBase+ForceCompletionOffset+sizeof(forceSignature)>moduleEnd||
@@ -1098,7 +1131,7 @@ bool InstallShouldIgnoreBuildingMaterialsHook(const std::string&hash,uintptr_t m
     unsigned char patch[HookBytes];std::memset(patch,0x90,sizeof(patch));WriteJump(patch,reinterpret_cast<uintptr_t>(&HookShouldIgnoreBuildingMaterials));std::memcpy(target,patch,sizeof(patch));__builtin___clear_cache(reinterpret_cast<char*>(target),reinterpret_cast<char*>(target+sizeof(patch)));mprotect(reinterpret_cast<void*>(page),std::size_t(pageSize),PROT_READ|PROT_EXEC);return true;
 }
 bool InstallFreeBuildingValidationHooks(const std::string&hash,uintptr_t moduleBase,uintptr_t moduleEnd){
-    const uintptr_t materials=UsesCurrentAbi(hash)?0x0A4D2C30:(hash==CurrentSha?0x0A3F4F80:(hash==LatestSha?0x0A3F5020:(hash==PreviousCandidateSha?0x0A3F4FB0:0))),donation=UsesCurrentAbi(hash)?0x0A4C3780:(hash==CurrentSha?0x0A3E7000:(hash==LatestSha?0x0A3E70A0:(hash==PreviousCandidateSha?0x0A3E7030:0))),completion=UsesCurrentAbi(hash)?0x0A4B01E0:(hash==CurrentSha?0x0A3C6DF0:(hash==LatestSha?0x0A3C6E90:(hash==PreviousCandidateSha?0x0A3C6E20:0)));
+    const uintptr_t materials=hash==UpdatedCandidateSha?0x0A4D2FF0:(UsesCurrentAbi(hash)?0x0A4D2C30:(hash==CurrentSha?0x0A3F4F80:(hash==LatestSha?0x0A3F5020:(hash==PreviousCandidateSha?0x0A3F4FB0:0)))),donation=hash==UpdatedCandidateSha?0x0A4C39F0:(UsesCurrentAbi(hash)?0x0A4C3780:(hash==CurrentSha?0x0A3E7000:(hash==LatestSha?0x0A3E70A0:(hash==PreviousCandidateSha?0x0A3E7030:0)))),completion=hash==UpdatedCandidateSha?0x0A4B0450:(UsesCurrentAbi(hash)?0x0A4B01E0:(hash==CurrentSha?0x0A3C6DF0:(hash==LatestSha?0x0A3C6E90:(hash==PreviousCandidateSha?0x0A3C6E20:0))));
     const unsigned char materialsSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x89,0xcb,0x89,0xd5,0x49,0x89,0xf6},donationSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x50,0x45,0x89,0xc7,0x48,0x89,0xcb};
     const unsigned char completionSignature[]={0x55,0x41,0x57,0x41,0x56,0x53,0x50,0x49,0x89,0xcf,0x89,0xd5,0x48,0x89,0xf3,0x49,0x89,0xfe};
     const unsigned char newMaterialsSignature[]={0x55,0x41,0x57,0x41,0x56,0x41,0x54,0x53,0x48,0x83,0xec,0x10,0x48,0x89,0xcb,0x89,0xd5,0x49,0x89,0xf6};
@@ -1117,7 +1150,7 @@ bool InstallNativeBuildingConsumptionHook(uintptr_t offset,uintptr_t moduleBase,
     const long pageSize=sysconf(_SC_PAGESIZE);const uintptr_t page=target&~(uintptr_t(pageSize)-1);const std::size_t protectedBytes=((target+BuildingConsumptionHookBytes-1)&~(uintptr_t(pageSize)-1))+std::size_t(pageSize)-page;if(mprotect(reinterpret_cast<void*>(page),protectedBytes,PROT_READ|PROT_WRITE|PROT_EXEC)!=0){nativeTarget=0;munmap(trampoline,64);return false;}unsigned char patch[BuildingConsumptionHookBytes];std::memset(patch,0x90,sizeof(patch));WriteJump(patch,hook);std::memcpy(reinterpret_cast<void*>(target),patch,sizeof(patch));__builtin___clear_cache(reinterpret_cast<char*>(target),reinterpret_cast<char*>(target+sizeof(patch)));mprotect(reinterpret_cast<void*>(page),protectedBytes,PROT_READ|PROT_EXEC);return true;
 }
 bool InstallNativeBuildingConsumptionCapture(const std::string&hash,uintptr_t moduleBase,uintptr_t moduleEnd){
-    const uintptr_t completeOffset=hash==NewCandidateSha?0x0A795930:(hash==CandidateSha?0x0A795A90:(hash==CurrentSha?0x0A688410:(hash==LatestSha?0x0A6884B0:(hash==PreviousCandidateSha?0x0A688A50:0)))),partialOffset=hash==NewCandidateSha?0x0A795920:(hash==CandidateSha?0x0A795A80:(hash==CurrentSha?0x0A688400:(hash==LatestSha?0x0A6884A0:(hash==PreviousCandidateSha?0x0A688A40:0))));const unsigned char completePrefix[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x58,0x48,0x89,0xf3},partialPrefix[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x18,0x48,0x89,0xcb};
+    const uintptr_t completeOffset=hash==UpdatedCandidateSha?0x0A795C50:(hash==NewCandidateSha?0x0A795930:(hash==CandidateSha?0x0A795A90:(hash==CurrentSha?0x0A688410:(hash==LatestSha?0x0A6884B0:(hash==PreviousCandidateSha?0x0A688A50:0))))),partialOffset=hash==UpdatedCandidateSha?0x0A795C40:(hash==NewCandidateSha?0x0A795920:(hash==CandidateSha?0x0A795A80:(hash==CurrentSha?0x0A688400:(hash==LatestSha?0x0A6884A0:(hash==PreviousCandidateSha?0x0A688A40:0)))));const unsigned char completePrefix[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x58,0x48,0x89,0xf3},partialPrefix[]={0x55,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xec,0x18,0x48,0x89,0xcb};
     return InstallNativeBuildingConsumptionHook(completeOffset,moduleBase,moduleEnd,completePrefix,sizeof(completePrefix),reinterpret_cast<uintptr_t>(&HookCompleteBuildingConsumption),autofillCompleteBuildingNativeTarget)&&InstallNativeBuildingConsumptionHook(partialOffset,moduleBase,moduleEnd,partialPrefix,sizeof(partialPrefix),reinterpret_cast<uintptr_t>(&HookPartialBuildingConsumption),autofillPartialBuildingNativeTarget);
 }
 bool InitializeAutofillBuildingCapture(const std::string&hash,uintptr_t moduleBase,uintptr_t moduleEnd){
@@ -1160,17 +1193,20 @@ bool InstallBuildingEndPlayHook(uintptr_t moduleBase,uintptr_t moduleEnd,uintptr
 std::uint64_t HashDifficultyPayload(const unsigned char*prefix,const DifficultySettingEntry*entries,int32_t count){
     std::uint64_t hash=1469598103934665603ULL;auto mix=[&](const void*data,std::size_t size){const auto*bytes=static_cast<const unsigned char*>(data);for(std::size_t index=0;index<size;++index){hash^=bytes[index];hash*=1099511628211ULL;}};mix(prefix,8);if(count>0)mix(entries,std::size_t(count)*sizeof(*entries));return hash;
 }
-uintptr_t FindFreeBuildingDifficultyTagAsset(){
-    if(!g_Engine)return 0;if(freeBuildingDifficultyTagAsset&&g_Engine->IsObjectLive(freeBuildingDifficultyTagAsset)&&g_Engine->GetObjectIdentity(freeBuildingDifficultyTagAsset)==freeBuildingDifficultyTagAssetIdentity)return freeBuildingDifficultyTagAsset;for(int32_t index=0;index<g_Engine->GetObjectCount();++index){const auto object=g_Engine->GetObjectByIndex(index);if(object&&g_Engine->IsA(object,"DifficultySettingData")&&g_Engine->GetObjectName(object)=="DA_DifficultySetting_BuildingMaterialCostScale"){freeBuildingDifficultyTagAsset=object;freeBuildingDifficultyTagAssetIdentity=g_Engine->GetObjectIdentity(object);return object;}}return 0;
-}
 std::uint32_t FindLoadedNameIndex(const char* wanted){
     if(!g_Engine||!wanted)return 0;const auto pool=g_Engine->GetGNames();if(!pool)return 0;const int32_t currentBlock=Mem::ReadI32(pool+Offsets::NamePool_CurrentBlock),currentCursor=Mem::ReadI32(pool+Offsets::NamePool_CurrentByteCursor);if(currentBlock<0||currentBlock>=Offsets::NamePool_MaxBlocks||currentCursor<0)return 0;
     for(int32_t blockIndex=0;blockIndex<=currentBlock;++blockIndex){const auto block=Mem::ReadPtr(pool+Offsets::NamePool_Blocks+uintptr_t(blockIndex)*sizeof(uintptr_t));if(!block)continue;const std::size_t limit=blockIndex==currentBlock?std::size_t(currentCursor):std::size_t(1u<<Offsets::NameBlockOffsetBits)*Offsets::NameEntryStride;for(std::size_t offset=0;offset+2<=limit;){std::uint16_t header=0;if(!Mem::Read(block+offset,header))break;const std::size_t length=header>>6;if(!length||length>1024){offset+=Offsets::NameEntryStride;continue;}const bool wide=(header&1)!=0;const std::size_t bytes=2+length*(wide?2:1),aligned=(bytes+Offsets::NameEntryStride-1)&~std::size_t(Offsets::NameEntryStride-1);const std::uint32_t index=(std::uint32_t(blockIndex)<<Offsets::NameBlockOffsetBits)|std::uint32_t(offset/Offsets::NameEntryStride);if(g_Engine->NameToString(index,0)==wanted)return index;offset+=std::max<std::size_t>(aligned,Offsets::NameEntryStride);}}return 0;
 }
 bool FindFreeBuildingDifficultyTag(uintptr_t context,DifficultySettingEntry&buildingTag){
-    static constexpr const char*Tag="Difficulty.Progression.BuildingMaterialCostScale";const auto asset=FindFreeBuildingDifficultyTagAsset();if(asset&&Mem::Readable(reinterpret_cast<void*>(asset+0x70),8)){std::memcpy(&buildingTag,reinterpret_cast<void*>(asset+0x70),8);if(g_Engine->NameToString(buildingTag.nameIndex,buildingTag.nameNumber)==Tag)return true;}const auto pool=g_Engine->GetGNames();if(!pool)return false;const int32_t currentBlock=Mem::ReadI32(pool+Offsets::NamePool_CurrentBlock),currentCursor=Mem::ReadI32(pool+Offsets::NamePool_CurrentByteCursor);if(currentBlock<0||currentBlock>=Offsets::NamePool_MaxBlocks||currentCursor<0)return false;
-    for(int32_t blockIndex=0;blockIndex<=currentBlock;++blockIndex){const auto block=Mem::ReadPtr(pool+Offsets::NamePool_Blocks+uintptr_t(blockIndex)*sizeof(uintptr_t));if(!block)continue;const std::size_t limit=blockIndex==currentBlock?std::size_t(currentCursor):std::size_t(1u<<Offsets::NameBlockOffsetBits)*Offsets::NameEntryStride;for(std::size_t offset=0;offset+2<=limit;){std::uint16_t header=0;if(!Mem::Read(block+offset,header))break;const std::size_t length=header>>6;if(!length||length>1024){offset+=Offsets::NameEntryStride;continue;}const bool wide=(header&1)!=0;const std::size_t bytes=2+length*(wide?2:1),aligned=(bytes+Offsets::NameEntryStride-1)&~std::size_t(Offsets::NameEntryStride-1);const std::uint32_t index=(std::uint32_t(blockIndex)<<Offsets::NameBlockOffsetBits)|std::uint32_t(offset/Offsets::NameEntryStride);if(g_Engine->NameToString(index,0)==Tag){buildingTag.nameIndex=index;buildingTag.nameNumber=0;return true;}offset+=std::max<std::size_t>(aligned,Offsets::NameEntryStride);}}
-    if(!context||!g_Engine->IsObjectLive(context)||!freeBuildingStringToNameFunction)return false;std::u16string text;for(const unsigned char value:std::string(Tag))text.push_back(char16_t(value));text.push_back(0);struct{FString input;std::uint32_t nameIndex,nameNumber;}params{{text.data(),int32_t(text.size()),int32_t(text.size())},0,0};if(!InvokeSharedProcessEvent(reinterpret_cast<void*>(context),reinterpret_cast<void*>(freeBuildingStringToNameFunction),&params)||g_Engine->NameToString(params.nameIndex,params.nameNumber)!=Tag)return false;buildingTag.nameIndex=params.nameIndex;buildingTag.nameNumber=params.nameNumber;return true;
+    static constexpr char Tag[]="Difficulty.Progression.BuildingMaterialCostScale";
+    if(!context||!g_Engine||!g_Engine->IsObjectLive(context)||!freeBuildingStringToNameFunction)return false;
+    std::array<char16_t,sizeof(Tag)> text{};
+    for(std::size_t index=0;index<sizeof(Tag)-1;++index)text[index]=char16_t(static_cast<unsigned char>(Tag[index]));
+    struct{FString input;std::uint32_t nameIndex,nameNumber;}params{{text.data(),int32_t(text.size()),int32_t(text.size())},0,0};
+    if(!InvokeSharedProcessEvent(reinterpret_cast<void*>(context),reinterpret_cast<void*>(freeBuildingStringToNameFunction),&params))return false;
+    if(g_Engine->NameToString(params.nameIndex,params.nameNumber)!=Tag)return false;
+    buildingTag.nameIndex=params.nameIndex;buildingTag.nameNumber=params.nameNumber;
+    return true;
 }
 bool ReadDifficultyPayload(uintptr_t source,std::array<unsigned char,8>&prefix,std::vector<DifficultySettingEntry>&entries,DifficultySettingEntry&buildingTag,std::uint64_t&fingerprint){
     if(!g_Engine||!source||!g_Engine->IsObjectLive(source)||!g_Engine->IsA(source,"SurvivalDifficultyComponent")){freeBuildingClientSourceFailureStage=1;return false;}int32_t settingsOffset=g_Engine->FindPropertyOffset(source,"ReplicatedDifficultySettings");if(settingsOffset<0||settingsOffset>0x1000)settingsOffset=0xc0;if(!Mem::Readable(reinterpret_cast<void*>(source+uintptr_t(settingsOffset)),24)){freeBuildingClientSourceFailureStage=3;return false;}std::memcpy(prefix.data(),reinterpret_cast<void*>(source+uintptr_t(settingsOffset)),prefix.size());FUEArray custom{};std::memcpy(&custom,reinterpret_cast<void*>(source+uintptr_t(settingsOffset)+8),sizeof(custom));if(custom.Num<0||custom.Num>128||custom.Max<custom.Num||(custom.Num&&(!custom.Data||!Mem::Readable(custom.Data,std::size_t(custom.Num)*sizeof(DifficultySettingEntry))))){freeBuildingClientSourceFailureStage=4;return false;}entries.resize(std::size_t(custom.Num));if(custom.Num)std::memcpy(entries.data(),custom.Data,std::size_t(custom.Num)*sizeof(DifficultySettingEntry));const auto liveTag=std::find_if(entries.begin(),entries.end(),[&](const auto&entry){return g_Engine->NameToString(entry.nameIndex,entry.nameNumber)=="Difficulty.Progression.BuildingMaterialCostScale";});if(liveTag!=entries.end())buildingTag=*liveTag;else if(!FindFreeBuildingDifficultyTag(source,buildingTag)){freeBuildingClientSourceFailureStage=5;return false;}fingerprint=HashDifficultyPayload(prefix.data(),entries.data(),custom.Num);freeBuildingClientSourceFailureStage=0;return true;
@@ -1189,13 +1225,17 @@ bool DestroyFreeBuildingDifficultyComponent(uintptr_t component,uintptr_t contro
     void*owner=reinterpret_cast<void*>(controller);return InvokeSharedProcessEvent(reinterpret_cast<void*>(component),reinterpret_cast<void*>(freeBuildingDestroyComponentFunction),&owner);
 }
 bool ApplyFreeBuildingDifficultyPayload(FreeBuildingDifficultyState&state,bool enabled,const std::array<unsigned char,8>&prefix,const std::vector<DifficultySettingEntry>&source,const DifficultySettingEntry&buildingTag,float baselineBuildingValue,std::uint64_t sourceFingerprint){
-    if(!memoryRealloc||!state.component||!g_Engine->IsObjectLive(state.component)||g_Engine->GetObjectIdentity(state.component)!=state.componentIdentity)return false;std::vector<DifficultySettingEntry> desired=source;auto found=std::find_if(desired.begin(),desired.end(),[&](const auto&entry){return entry.nameIndex==buildingTag.nameIndex&&entry.nameNumber==buildingTag.nameNumber;});if(found==desired.end()){auto entry=buildingTag;entry.value=enabled?0:baselineBuildingValue;desired.push_back(entry);}else found->value=enabled?0:baselineBuildingValue;if(desired.size()>128)return false;int32_t settingsOffset=g_Engine->FindPropertyOffset(state.component,"ReplicatedDifficultySettings");if(settingsOffset<0||settingsOffset>0x1000)settingsOffset=0xc0;if(!Mem::Readable(reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)),24))return false;FUEArray target{};std::memcpy(&target,reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)+8),sizeof(target));if(target.Num<0||target.Max<target.Num||target.Max>4096)return false;const std::size_t bytes=desired.size()*sizeof(DifficultySettingEntry);void*data=memoryRealloc(target.Data,bytes,0);if(bytes&&!data)return false;if(bytes)std::memcpy(data,desired.data(),bytes);std::memcpy(reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)),prefix.data(),prefix.size());target.Data=data;target.Num=int32_t(desired.size());target.Max=int32_t(desired.size());std::memcpy(reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)+8),&target,sizeof(target));alignas(8)struct{void*object;std::uint32_t comparisonIndex,number;}dirty{reinterpret_cast<void*>(state.component),freeBuildingDifficultyPropertyNameIndex,0};if(!freeBuildingMarkPropertyDirtyFunction||!freeBuildingNetPushModelHelpers||!freeBuildingDifficultyPropertyNameIndex||!g_Engine->IsObjectLive(freeBuildingNetPushModelHelpers)||!InvokeSharedProcessEvent(reinterpret_cast<void*>(freeBuildingNetPushModelHelpers),reinterpret_cast<void*>(freeBuildingMarkPropertyDirtyFunction),&dirty))return false;if(freeBuildingForceNetUpdateFunction)InvokeSharedProcessEvent(reinterpret_cast<void*>(state.controller),reinterpret_cast<void*>(freeBuildingForceNetUpdateFunction),nullptr);state.sourceFingerprint=sourceFingerprint;state.appliedEnabled=enabled;state.applied=true;state.refreshPending=true;state.refreshNotBefore=std::chrono::steady_clock::now()+std::chrono::milliseconds(750);if(enabled)++freeBuildingClientOverrides;else ++freeBuildingClientRestores;return true;
+    if(!memoryRealloc||!state.component||!g_Engine->IsObjectLive(state.component)||g_Engine->GetObjectIdentity(state.component)!=state.componentIdentity)return false;std::vector<DifficultySettingEntry> desired=source;auto found=std::find_if(desired.begin(),desired.end(),[&](const auto&entry){return entry.nameIndex==buildingTag.nameIndex&&entry.nameNumber==buildingTag.nameNumber;});if(found==desired.end()){auto entry=buildingTag;entry.value=enabled?0:baselineBuildingValue;desired.push_back(entry);}else found->value=enabled?0:baselineBuildingValue;if(desired.size()>128)return false;int32_t settingsOffset=g_Engine->FindPropertyOffset(state.component,"ReplicatedDifficultySettings");if(settingsOffset<0||settingsOffset>0x1000)settingsOffset=0xc0;if(!Mem::Readable(reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)),24))return false;FUEArray target{};std::memcpy(&target,reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)+8),sizeof(target));if(target.Num<0||target.Max<target.Num||target.Max>4096)return false;const std::size_t bytes=desired.size()*sizeof(DifficultySettingEntry);void*data=memoryRealloc(target.Data,bytes,0);if(bytes&&!data)return false;if(bytes)std::memcpy(data,desired.data(),bytes);std::memcpy(reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)),prefix.data(),prefix.size());target.Data=data;target.Num=int32_t(desired.size());target.Max=int32_t(desired.size());std::memcpy(reinterpret_cast<void*>(state.component+uintptr_t(settingsOffset)+8),&target,sizeof(target));alignas(8)struct{void*object;std::uint32_t comparisonIndex,number;}dirty{reinterpret_cast<void*>(state.component),freeBuildingDifficultyPropertyNameIndex,0};if(!freeBuildingMarkPropertyDirtyFunction||!freeBuildingNetPushModelHelpers||!freeBuildingDifficultyPropertyNameIndex||!g_Engine->IsObjectLive(freeBuildingNetPushModelHelpers)||!InvokeSharedProcessEvent(reinterpret_cast<void*>(freeBuildingNetPushModelHelpers),reinterpret_cast<void*>(freeBuildingMarkPropertyDirtyFunction),&dirty))return false;if(freeBuildingForceNetUpdateFunction)InvokeSharedProcessEvent(reinterpret_cast<void*>(state.controller),reinterpret_cast<void*>(freeBuildingForceNetUpdateFunction),nullptr);state.sourceFingerprint=sourceFingerprint;state.appliedEnabled=enabled;state.applied=true;state.refreshPending=true;state.refreshAttempts=0;state.refreshNotBefore=std::chrono::steady_clock::now()+std::chrono::milliseconds(750);if(enabled)++freeBuildingClientOverrides;else ++freeBuildingClientRestores;return true;
 }
 uintptr_t ResolveFreeBuildingProgress(const PlayerInfo&player,FreeBuildingDifficultyState&state){
     if(state.progress&&g_Engine->IsObjectLive(state.progress)&&g_Engine->GetObjectIdentity(state.progress)==state.progressIdentity&&g_Engine->IsA(state.progress,"ProgressComponent"))return state.progress;
     state.progress=0;state.progressIdentity=0;
-    for(const char*property:{"BP_Components_Progress","ProgressComponent"}){const int32_t offset=g_Engine->FindPropertyOffset(player.controllerPtr,property);if(offset<0||offset>0x3000)continue;const auto value=Mem::ReadPtr(player.controllerPtr+uintptr_t(offset));if(value&&g_Engine->IsObjectLive(value)&&g_Engine->IsA(value,"ProgressComponent")){state.progress=value;state.progressIdentity=g_Engine->GetObjectIdentity(value);return value;}}
-    for(int32_t index=0;index<g_Engine->GetObjectCount();++index){const auto value=g_Engine->GetObjectByIndex(index);if(!value||!g_Engine->IsObjectLive(value)||!g_Engine->IsA(value,"ProgressComponent"))continue;auto outer=value;for(int depth=0;depth<7&&outer;++depth){outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);if(outer&&(outer==player.controllerPtr||outer==player.pawnPtr||outer==player.playerStatePtr)){state.progress=value;state.progressIdentity=g_Engine->GetObjectIdentity(value);return value;}}}
+    const auto cached=GetCachedPlayerRecipeProgress(player.characterGuid,player.controllerPtr);
+    if(cached&&g_Engine->IsObjectLive(cached)&&g_Engine->IsA(cached,"ProgressComponent")){
+        state.progress=cached;state.progressIdentity=g_Engine->GetObjectIdentity(cached);return cached;
+    }
+    // The worker publishes the validated component. A game-thread cache miss
+    // defers the client refresh instead of walking reflected properties.
     return 0;
 }
 bool NotifyFreeBuildingClientRefresh(const PlayerInfo&player,FreeBuildingDifficultyState&state){
@@ -1206,8 +1246,19 @@ bool NotifyFreeBuildingClientRefresh(const PlayerInfo&player,FreeBuildingDifficu
     alignas(8)struct{FUEArray buildingIds{};bool fromLoadedState=true;}params;
     return InvokeSharedProcessEvent(reinterpret_cast<void*>(progress),reinterpret_cast<void*>(freeBuildingClientRefreshFunction),&params);
 }
+struct FreeBuildingReconcileTimer {
+    std::chrono::steady_clock::time_point started=std::chrono::steady_clock::now();
+    ~FreeBuildingReconcileTimer(){
+        const auto micros=std::uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now()-started).count());
+        UpdateMaximum(freeBuildingClientReconcileMaximumMicros,micros);
+        if(micros>=1000)++freeBuildingClientReconcileSlowCalls;
+        PerformanceTrace::Record("free-building","client difficulty reconcile",micros);
+    }
+};
 void ReconcileOneFreeBuildingClientDifficulty(){
     if(freeBuildingClientDifficultyCompatibility.load()!=1||!g_Engine)return;
+    FreeBuildingReconcileTimer timing;
     auto players=std::atomic_load(&observedMutationPlayers);if(!players)return;
     std::unordered_set<std::string> online;for(const auto&player:*players)if(player.spawned&&player.controllerPtr&&!player.characterGuid.empty())online.insert(player.characterGuid);
     for(auto it=freeBuildingDifficultyStates.begin();it!=freeBuildingDifficultyStates.end();)if(!online.count(it->first))it=freeBuildingDifficultyStates.erase(it);else ++it;
@@ -1218,7 +1269,15 @@ void ReconcileOneFreeBuildingClientDifficulty(){
         const auto controllerIdentity=g_Engine->GetObjectIdentity(player.controllerPtr);if(!controllerIdentity)continue;auto&state=freeBuildingDifficultyStates[player.characterGuid];
         if(state.controller!=player.controllerPtr||state.controllerIdentity!=controllerIdentity||!state.component||!g_Engine->IsObjectLive(state.component)||g_Engine->GetObjectIdentity(state.component)!=state.componentIdentity){state={};state.controller=player.controllerPtr;state.controllerIdentity=controllerIdentity;state.component=CreateFreeBuildingDifficultyComponent(player.controllerPtr);state.componentIdentity=state.component?g_Engine->GetObjectIdentity(state.component):0;if(!state.component){++freeBuildingClientOverrideFailures;++freeBuildingClientCreateFailures;return;}}
         if(!state.baselineCaptured){if(!ReadDifficultyPayload(state.component,state.baselinePrefix,state.baselineEntries,state.baselineBuildingTag,state.baselineFingerprint)||!ReadEffectiveBuildingMaterialScale(player.controllerPtr,state.baselineBuildingTag,state.baselineBuildingValue)){freeBuildingClientSourceFailureStage=6;++freeBuildingClientOverrideFailures;++freeBuildingClientSourceFailures;return;}state.baselineCaptured=true;}
-        if(state.refreshPending&&std::chrono::steady_clock::now()>=state.refreshNotBefore){state.refreshPending=false;if(NotifyFreeBuildingClientRefresh(player,state))++freeBuildingClientRefreshes;else ++freeBuildingClientRefreshFailures;return;}
+        if(state.refreshPending&&std::chrono::steady_clock::now()>=state.refreshNotBefore){
+            if(NotifyFreeBuildingClientRefresh(player,state)){
+                state.refreshPending=false;++freeBuildingClientRefreshes;
+            }else if(++state.refreshAttempts<10){
+                state.refreshNotBefore=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
+                ++freeBuildingClientRefreshDeferred;
+            }else{state.refreshPending=false;++freeBuildingClientRefreshFailures;}
+            return;
+        }
         if(!state.applied){if(!ApplyFreeBuildingDifficultyPayload(state,enabled,state.baselinePrefix,state.baselineEntries,state.baselineBuildingTag,state.baselineBuildingValue,state.baselineFingerprint)){++freeBuildingClientOverrideFailures;++freeBuildingClientApplyFailures;}return;}
         if(state.appliedEnabled!=enabled){
             auto replacement=state;replacement.component=CreateFreeBuildingDifficultyComponent(player.controllerPtr);replacement.componentIdentity=replacement.component?g_Engine->GetObjectIdentity(replacement.component):0;replacement.applied=false;
@@ -1230,14 +1289,14 @@ void ReconcileOneFreeBuildingClientDifficulty(){
     }
 }
 bool InitializeFreeBuildingClientDifficulty(const std::string&actualHash,uintptr_t moduleBase,uintptr_t moduleEnd,const StorageOffsets&offsets){
-    const std::string hash=actualHash==NewCandidateSha?CandidateSha:actualHash;
+    const std::string hash=UsesCurrentAbi(actualHash)?CandidateSha:actualHash;
     freeBuildingClientInitFailureStage=1;if(!g_Engine||(hash!=CurrentSha&&hash!=LatestSha&&hash!=CandidateSha)||!offsets.memoryRealloc||moduleBase+offsets.memoryRealloc<moduleBase||moduleBase+offsets.memoryRealloc+16>moduleEnd)return false;const unsigned char reallocSignature[]={0x55,0x41,0x56,0x53};freeBuildingClientInitFailureStage=2;if(std::memcmp(reinterpret_cast<void*>(moduleBase+offsets.memoryRealloc),reallocSignature,sizeof(reallocSignature)))return false;memoryRealloc=reinterpret_cast<FMemoryReallocFn>(moduleBase+offsets.memoryRealloc);freeBuildingAddComponentFunction=g_Engine->FindFunction("Actor","AddComponentByClass");freeBuildingSetReplicatedFunction=g_Engine->FindFunction("ActorComponent","SetIsReplicated");freeBuildingDestroyComponentFunction=g_Engine->FindFunction("ActorComponent","K2_DestroyComponent");freeBuildingForceNetUpdateFunction=g_Engine->FindFunction("Actor","ForceNetUpdate");freeBuildingStringToNameFunction=g_Engine->FindFunction("KismetStringLibrary","Conv_StringToName");freeBuildingMarkPropertyDirtyFunction=g_Engine->FindFunction("NetPushModelHelpers","MarkPropertyDirty");freeBuildingNetPushModelHelpers=g_Engine->FindObject("NetPushModelHelpers",true);freeBuildingGetSettingValueFunction=g_Engine->FindFunction("DifficultyFunctionLibrary","GetSettingValueAsFloat");freeBuildingDifficultyFunctionLibrary=g_Engine->FindObject("DifficultyFunctionLibrary",true);freeBuildingClientRefreshFunction=g_Engine->FindFunction("ProgressComponent","Client_OnBuildingsUnlocked");freeBuildingDifficultyPropertyNameIndex=FindLoadedNameIndex("ReplicatedDifficultySettings");freeBuildingClientInitFailureStage=3;if(!freeBuildingAddComponentFunction||!freeBuildingSetReplicatedFunction||!freeBuildingDestroyComponentFunction||!freeBuildingForceNetUpdateFunction||!freeBuildingStringToNameFunction||!freeBuildingMarkPropertyDirtyFunction||!freeBuildingNetPushModelHelpers||!freeBuildingGetSettingValueFunction||!freeBuildingDifficultyFunctionLibrary||!freeBuildingClientRefreshFunction||!freeBuildingDifficultyPropertyNameIndex)return false;const auto stringFields=g_Engine->GetStructPropertyOffsets(freeBuildingStringToNameFunction);freeBuildingStringToNameFieldCount=int(stringFields.size());for(const auto&field:stringFields){if(field.first=="InString")freeBuildingStringToNameInputOffset=field.second;else if(field.first=="ReturnValue")freeBuildingStringToNameReturnOffset=field.second;}freeBuildingClientInitFailureStage=4;const int32_t inputOffset=freeBuildingStringToNameInputOffset.load(),returnOffset=freeBuildingStringToNameReturnOffset.load();if((inputOffset>=0||returnOffset>=0)&&(inputOffset!=0||returnOffset!=16))return false;const auto dirtyFields=g_Engine->GetStructPropertyOffsets(freeBuildingMarkPropertyDirtyFunction);for(const auto&field:dirtyFields)if((field.first=="Object"&&field.second!=0)||(field.first=="PropertyName"&&field.second!=8))return false;const auto valueFields=g_Engine->GetStructPropertyOffsets(freeBuildingGetSettingValueFunction);for(const auto&field:valueFields)if((field.first=="WorldContextObject"&&field.second!=0)||(field.first=="SettingId"&&field.second!=8)||(field.first=="ReturnValue"&&field.second!=16))return false;const auto destroyFields=g_Engine->GetStructPropertyOffsets(freeBuildingDestroyComponentFunction);for(const auto&field:destroyFields)if(field.first=="Object"&&field.second!=0)return false;/* The dedicated build strips/misreports this RPC's fields. Exact executable hashes plus reflected/native/implementation symbols gate its ABI. */for(int32_t index=0;index<g_Engine->GetObjectCount();++index){const auto object=g_Engine->GetObjectByIndex(index);if(object&&g_Engine->GetObjectClassName(object)=="Class"&&g_Engine->GetObjectName(object)=="SurvivalDifficultyComponent"){freeBuildingDifficultyClass=object;break;}}freeBuildingClientInitFailureStage=5;if(!freeBuildingDifficultyClass)return false;freeBuildingClientInitFailureStage=0;return true;
 }
 void HookEngineTick(void* actor,float delta,int levelTick,void* tickFunction){
     const auto engineStarted=std::chrono::steady_clock::now();
     originalEngineTick(actor,delta,levelTick,tickFunction);
     const auto engineMicros=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-engineStarted).count());
-    ++performanceFrames;auto frameMaximum=performanceMaximumFrameMicros.load();while(engineMicros>frameMaximum&&!performanceMaximumFrameMicros.compare_exchange_weak(frameMaximum,engineMicros)){}if(engineMicros>=50000)++performanceHitches;
+    ++performanceFrames;auto frameMaximum=performanceMaximumFrameMicros.load();while(engineMicros>frameMaximum&&!performanceMaximumFrameMicros.compare_exchange_weak(frameMaximum,engineMicros)){}
     const auto tickStarted=std::chrono::steady_clock::now();++tickCalls;
     auto measure=[](const std::chrono::steady_clock::time_point&started,std::atomic<std::uint64_t>&maximum){
         const auto elapsed=static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
@@ -1261,7 +1320,7 @@ void HookEngineTick(void* actor,float delta,int levelTick,void* tickFunction){
     }else{
         suppressObservedMutation=true;ProcessAdminGravestoneRequests();suppressObservedMutation=false;const auto sectionElapsed=measure(sectionStarted,maximumGravestoneTickMicros);PerformanceTrace::Record("gravestones","lifecycle or mutation",sectionElapsed);
     }
-    const auto elapsed=measure(tickStarted,maximumTickMicros);auto current=performanceMaximumZanikMicros.load();while(elapsed>current&&!performanceMaximumZanikMicros.compare_exchange_weak(current,elapsed)){}if(elapsed>=1000)++slowTickCalls;
+    const auto elapsed=measure(tickStarted,maximumTickMicros);auto current=performanceMaximumZanikMicros.load();while(elapsed>current&&!performanceMaximumZanikMicros.compare_exchange_weak(current,elapsed)){}if(elapsed>=1000)++slowTickCalls;if(engineMicros+elapsed>=50000)++performanceHitches;
 }
 }
 
@@ -1274,6 +1333,7 @@ FreeBuildingStageDiagnostics GetFreeBuildingStageDiagnostics(){return {
     freeBuildingCompletionLayoutRejects.load(),freeBuildingCompletionItemRejects.load(),
     freeBuildingCompletionAdvances.load(),freeBuildingClientOverrides.load(),freeBuildingClientRestores.load(),
     freeBuildingClientRefreshes.load(),freeBuildingClientRefreshFailures.load(),
+    freeBuildingClientRefreshDeferred.load(),freeBuildingClientReconcileMaximumMicros.load(),freeBuildingClientReconcileSlowCalls.load(),
     freeBuildingClientOverrideFailures.load(),freeBuildingClientCreateFailures.load(),freeBuildingClientSourceFailures.load(),
     freeBuildingClientApplyFailures.load(),freeBuildingClientSourceFailureStage.load(),
     freeBuildingClientInitFailureStage.load(),freeBuildingStringToNameFieldCount.load(),
@@ -1344,7 +1404,7 @@ int ExecutableBounds(struct dl_phdr_info* info,size_t,void* data){
 bool InitializeAdminStorage(uintptr_t moduleBase,uintptr_t moduleEnd){
     const std::string hash=FileSha256("/proc/self/exe");const bool productionReviewed=StorageCompatibilityPolicy::IsProductionReviewed(hash);productionCompatibility=productionReviewed?1:-1;candidateOverride=!productionReviewed&&CandidateEnabled()&&StorageCompatibilityPolicy::IsCandidateOnly(hash);if(!ExpectedSha(hash)){compatibility=-1;return false;}const auto offsets=OffsetsFor(hash);
     cachedDisplayTextOffset.store(UsesCurrentAbi(hash)?0x04B71A80:((hash==CurrentSha||hash==LatestSha||hash==PreviousCandidateSha)?0x04AD5A80:((hash==LegacySha||hash==PreviousSha)?0x04ACAA80:0x04AA1A80)));
-    const uintptr_t serverRenameOffset=UsesCurrentAbi(hash)?0x0A6A5490:(hash==PreviousCandidateSha?0x0A5A3EC0:(hash==LatestSha?0x0A5A3920:(hash==CurrentSha?0x0A5A3880:(hash==PreviousSha?0x0A593D70:0))));
+    const uintptr_t serverRenameOffset=hash==UpdatedCandidateSha?0x0A6A57B0:(UsesCurrentAbi(hash)?0x0A6A5490:(hash==PreviousCandidateSha?0x0A5A3EC0:(hash==LatestSha?0x0A5A3920:(hash==CurrentSha?0x0A5A3880:(hash==PreviousSha?0x0A593D70:0)))));
     if(!earlyHookInstalled.load()||!originalEngineTick){compatibility=-6;return false;}
     for(uintptr_t o:{offsets.addItemByData,offsets.canAddItemByData,offsets.moveItem,offsets.removeFromSlot,offsets.canAddItemsByData,offsets.addItemsByData,offsets.buildingRequirements,offsets.memoryFree,offsets.memoryRealloc,offsets.engineTick,offsets.renameGet,offsets.renameSetter,offsets.renameSet,offsets.textFromString,offsets.uniqueIdDestructor,offsets.textDestructor,offsets.buildingEndPlay,offsets.setStackSize})if(moduleBase+o<moduleBase||moduleBase+o+EngineTickHookBytes>moduleEnd){compatibility=-2;return false;}
     if(serverRenameOffset&&(moduleBase+serverRenameOffset<moduleBase||moduleBase+serverRenameOffset+EngineTickHookBytes>moduleEnd)){compatibility=-2;return false;}

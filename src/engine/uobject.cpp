@@ -442,8 +442,9 @@ std::string Engine::GetPlayerStorageJson(const std::string& characterGuid) const
     static const std::string previewSha="248e13b8f37f052e3591a726c78ee6bc79c2a6df5d22825c11782cd9c950ae11";
     static const std::string currentPreviewSha="c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679";
     static const std::string updatedPreviewSha="30fd75dbf849802d629a90dbba6340c19665ebfc0a845784fafa7f83e84f4ddf";
+    static const std::string latestPreviewSha="cb738bf78b3cc184c255882868f978c58e849d0a47b89e29634948315870b064";
     static const std::string executableSha=FileSha256("/proc/self/exe");
-    if(executableSha!=expectedSha&&executableSha!=updatedSha&&executableSha!=umbralHotfixSha&&executableSha!=latestSha&&executableSha!=currentSha&&executableSha!=nextSha&&executableSha!=candidateSha&&executableSha!=previewSha&&executableSha!=currentPreviewSha&&executableSha!=updatedPreviewSha)return "";
+    if(executableSha!=expectedSha&&executableSha!=updatedSha&&executableSha!=umbralHotfixSha&&executableSha!=latestSha&&executableSha!=currentSha&&executableSha!=nextSha&&executableSha!=candidateSha&&executableSha!=previewSha&&executableSha!=currentPreviewSha&&executableSha!=updatedPreviewSha&&executableSha!=latestPreviewSha)return "";
     auto escape=[](const std::string& s){std::string out;for(unsigned char c:s){if(c=='"'||c=='\\'){out+='\\';out+=char(c);}else if(c>=32)out+=char(c);}return out;};
     auto cleanType=[](std::string value){
         auto exact=BuildingActorDisplayNames().find(value);if(exact!=BuildingActorDisplayNames().end())return exact->second;

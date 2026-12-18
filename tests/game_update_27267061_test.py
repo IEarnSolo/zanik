@@ -17,7 +17,10 @@ assert row[49:56] == ["0xa776be0", "0xa780d90", "0xa79abe0", "0xa79a850",
                       "0xa79c420", "0xa79c1c0", "0xa79c7b0"]
 
 recipe_path = root / "asset-tools/extraction-recipes.json"
-recipe = json.loads(recipe_path.read_text())
+history = json.loads((root / "asset-tools/extraction-recipe-history.json").read_text())["recipes"]
+previous = [entry for entry in history if entry["recipe"]["schemaVersion"] == 26]
+assert len(previous) == 1
+recipe = previous[0]["recipe"]
 profile = recipe["catalogProfile"]
 assert recipe["schemaVersion"] == 26
 assert profile["version"] == "client-27268064-reviewed-17"
@@ -26,9 +29,9 @@ assert profile["exportCounts"] == {"jsonFiles": 20815, "worldPartitionCells": 26
 assert profile["catalogCounts"]["recipe-unlocks.json:entries"] == 1967
 assert profile["catalogCounts"]["material-first-pickup-catalog.tsv:entries"] == 460
 assert profile["catalogCounts"]["player-activity-unlock-catalog.tsv:entries"] == 234
-history = json.loads((root / "asset-tools/extraction-recipe-history.json").read_text())["recipes"]
-current = [entry for entry in history if entry["recipe"]["schemaVersion"] == 26]
-assert len(current) == 1 and current[0]["recipe"] == recipe
+assert previous[0]["sha256"] == hashlib.sha256((json.dumps(recipe, indent=2) + "\n").encode()).hexdigest()
+current = [entry for entry in history if entry["recipe"]["schemaVersion"] == 27]
+assert len(current) == 1 and current[0]["recipe"] == json.loads(recipe_path.read_text())
 assert current[0]["sha256"] == hashlib.sha256(recipe_path.read_bytes()).hexdigest()
 
 inventory = {entry["id"] for entry in

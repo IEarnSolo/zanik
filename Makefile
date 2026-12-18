@@ -105,6 +105,8 @@ test-core: $(OUT) dist/zanik-compat-analyzer
 	$(PYTHON) tests/game_update_26574459_test.py
 	$(PYTHON) tests/game_update_26670300_test.py
 	$(PYTHON) tests/game_update_27119874_test.py
+	$(PYTHON) tests/game_update_27267061_test.py
+	$(PYTHON) tests/game_update_27442398_test.py
 	$(PYTHON) tests/dev_update_validator_test.py
 	$(PYTHON) tests/wsl_research_preflight_test.py
 	$(PYTHON) tests/workflow_timing_test.py

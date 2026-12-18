@@ -56,12 +56,15 @@ def build_report(registry, status, provenance):
                 raise ValueError(f"{capability_id} is missing required update-status field {path}") from error
             checks.append({"path": path, "value": value, "result": evaluate(value, spec)})
         diagnostics = []
+        redacted = set(source.get("publicRedactionFields", []))
+        if redacted - set(source.get("runtimeDiagnosticFields", [])):
+            raise ValueError(f"{capability_id} has a public redaction field outside its diagnostics")
         for path in source.get("runtimeDiagnosticFields", []):
             try:
                 value = nested(status, path)
             except KeyError as error:
                 raise ValueError(f"{capability_id} is missing required update-status field {path}") from error
-            diagnostics.append({"path": path, "value": value})
+            diagnostics.append({"path": path, "value": "redacted-public-report" if path in redacted else value})
         results = {item["result"] for item in checks}
         result = ("incompatible" if "incompatible" in results else
                   "pending" if "pending" in results else
@@ -73,6 +76,7 @@ def build_report(registry, status, provenance):
             "result": result,
             "runtimeChecks": checks,
             "runtimeDiagnostics": diagnostics,
+            "endpointDiagnosticFields": source.get("endpointDiagnosticFields", []),
             "staticChecks": source.get("staticChecks", []),
             "diagnosticsEndpoint": source.get("diagnosticsEndpoint", ""),
             "persistence": source.get("persistence", []),

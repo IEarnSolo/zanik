@@ -51,8 +51,8 @@ def urllib_transport(method: str, url: str, headers: dict[str, str], body: bytes
             return Response(reply.status, reply.read(), dict(reply.headers))
     except urllib.error.HTTPError as error:
         return Response(error.code, error.read(4096), dict(error.headers))
-    except urllib.error.URLError as error:
-        raise PterodactylError(f"Could not reach the panel: {error.reason}") from error
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        raise PterodactylError(f"Could not reach the panel: {getattr(error, 'reason', error)}") from error
 
 
 def direct_transport(method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float) -> Response:
@@ -108,7 +108,7 @@ class PterodactylClient:
             try:
                 response = self.transport(method, url, headers, body, timeout)
             except PterodactylError as error:
-                if error.status is not None and error.status not in retry_statuses:
+                if not retry_statuses or (error.status is not None and error.status not in retry_statuses):
                     raise
                 if self.cancelled():
                     raise PterodactylError("Operation cancelled while waiting for the panel") from error
@@ -227,7 +227,7 @@ class PterodactylClient:
                              retry_statuses=frozenset())
                 return
             except PterodactylError as error:
-                if error.status not in TRANSIENT_STATUSES:
+                if error.status is not None and error.status not in TRANSIENT_STATUSES:
                     raise
                 state = self.resources(server_id)
                 current = str(state.get("current_state", ""))
@@ -237,11 +237,13 @@ class PterodactylClient:
                             or (signal == "restart" and (current != "running"
                                 or (previous_uptime is not None and uptime < previous_uptime))))
                 if achieved:
-                    self.status(f"The panel returned HTTP {error.status}, but the requested {signal} state was verified.")
+                    detail = f"HTTP {error.status}" if error.status is not None else "a connection error"
+                    self.status(f"The panel returned {detail}, but the requested {signal} state was verified.")
                     return
                 if self.cancelled():
                     raise PterodactylError("Operation cancelled while waiting for the server state", error.status) from error
-                self.status(f"The server power request returned HTTP {error.status} without reaching the requested state. Retrying in 60 seconds…")
+                detail = f"HTTP {error.status}" if error.status is not None else "a connection error"
+                self.status(f"The server power request returned {detail} without reaching the requested state. Retrying in 60 seconds…")
                 time.sleep(self.retry_seconds)
 
     def command(self, server_id: str, command: str) -> None:

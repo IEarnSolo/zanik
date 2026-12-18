@@ -26,6 +26,9 @@ std::atomic<int> discoveryDisplayNameFailureStage{0};
 std::atomic<int> discoveryDisplayNameRecords{0};
 std::atomic<int> discoverySpawnedPawns{0};
 std::atomic<int> discoveryWorldLocations{0};
+std::atomic<int> discoveryMapLocations{0};
+std::atomic<std::uint64_t> discoveryMapProjectionFailures{0};
+std::atomic<std::uint64_t> discoveryMapEntranceRejected{0};
 std::atomic<int> discoveryRegionLookupAttempts{0};
 std::atomic<int> discoveryPlayersProduced{0};
 std::atomic<int> discoveryPingCompatibility{0};
@@ -57,7 +60,8 @@ bool UsesExpandedPlayerCharacterLayout() {
     static const std::string executableSha = FileSha256("/proc/self/exe");
     static const bool expanded = executableSha ==
         "c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679" || executableSha ==
-        "30fd75dbf849802d629a90dbba6340c19665ebfc0a845784fafa7f83e84f4ddf";
+        "30fd75dbf849802d629a90dbba6340c19665ebfc0a845784fafa7f83e84f4ddf" || executableSha ==
+        "cb738bf78b3cc184c255882868f978c58e849d0a47b89e29634948315870b064";
     return expanded;
 }
 
@@ -219,7 +223,9 @@ PlayerDiscoveryDiagnostics GetPlayerDiscoveryDiagnostics() {
             discoveryPlayersProduced.load(),discoveryPingCompatibility.load(),
             discoveryHealthCompatibility.load(),discoverySkillCompatibility.load(),
             discoveryReadablePingSamples.load(),discoveryUnavailablePingSamples.load(),
-            discoveryHealthSamples.load(),discoverySkillSamples.load()};
+            discoveryHealthSamples.load(),discoverySkillSamples.load(),
+            discoveryMapLocations.load(),discoveryMapProjectionFailures.load(),
+            discoveryMapEntranceRejected.load()};
 }
 
 void Engine::ReadAttributeArrays(uintptr_t attributesComponent, uintptr_t attributesOffset,
@@ -323,6 +329,7 @@ std::vector<PlayerInfo> Engine::GetAllPlayers() const {
     discoveryDisplayNameRecords = 0;
     discoverySpawnedPawns = 0;
     discoveryWorldLocations = 0;
+    discoveryMapLocations = 0;
     discoveryRegionLookupAttempts = 0;
     discoveryPlayersProduced = 0;
     discoveryPingCompatibility = 0;
@@ -500,12 +507,16 @@ std::vector<PlayerInfo> Engine::GetAllPlayers() const {
                         info.location=dungeonName+(info.location.empty()?"":" - "+info.location);
                     }
                     FVector3d entrance{};
-                    if(GetDungeonEntrance(info.dungeonPtr,entrance)){
+                    double entranceMapX=0,entranceMapY=0;
+                    if(GetDungeonEntrance(info.dungeonPtr,entrance)&&
+                       ProjectWorldToMap(entrance,entranceMapX,entranceMapY)){
                         mapLocation=entrance;
                         info.mapAtDungeonEntrance=true;
-                    }
+                    }else ++discoveryMapEntranceRejected;
                 }
                 info.hasMapLocation=ProjectWorldToMap(mapLocation,info.mapX,info.mapY);
+                if(info.hasMapLocation)++discoveryMapLocations;
+                else ++discoveryMapProjectionFailures;
             }
 
             if (IsA(pawn, "Character")) {

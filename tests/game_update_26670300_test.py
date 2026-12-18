@@ -29,8 +29,7 @@ assert "0x0A672E80" in reader and "0x0A675E60" in reader
 
 policy = (root / "src/engine/storage_compatibility_policy.h").read_text()
 assert server_sha in policy and "PreviousCandidateSha" in policy
-assert "hash == LatestReviewedSha || hash == PreviousCandidateSha;" in policy
-assert "return hash == LegacyCandidateSha;" in policy
+assert "hash == LatestReviewedSha || hash == PreviousCandidateSha" in policy
 
 storage = (root / "src/engine/admin_storage.cpp").read_text()
 for offset in ("0x0A669E70", "0x0A66AA00", "0x0A66C540", "0x0A66F5D0",

@@ -13,7 +13,7 @@
 
 namespace DomEngine { namespace {
 struct CatalogEntry { std::string id,kind,internal; uintptr_t object=0; };
-struct Target { std::string guid; uintptr_t controller=0,pawn=0,state=0,progress=0; };
+struct Target { std::string guid; uintptr_t controller=0,pawn=0,state=0,progress=0; bool spawned=false; };
 struct Scan { Target target; uintptr_t progress=0; size_t cursor=0; std::vector<std::string> unlocked; };
 struct CachedProgress { uintptr_t controller=0,progress=0; };
 using ProcessEventFn=void(*)(void*,void*,void*);
@@ -62,22 +62,75 @@ uintptr_t FindProgress(const Target&t){
     if(cached!=progressCache.end()&&cached->second.controller==t.controller&&
        g_Engine->IsObjectLive(cached->second.progress)&&g_Engine->IsA(cached->second.progress,"ProgressComponent"))
         return cached->second.progress;
-    int32_t offset=g_Engine->FindPropertyOffset(t.controller,"BP_Components_Progress");
-    if(offset>=0&&offset<=0x3000){uintptr_t value=Mem::ReadPtr(t.controller+uintptr_t(offset));if(value&&g_Engine->IsObjectLive(value)&&g_Engine->IsA(value,"ProgressComponent")){progressCache[t.guid]={t.controller,value};return value;}}
-    for(int32_t i=0;i<g_Engine->GetObjectCount();++i){
+    auto acceptField=[&](int32_t offset)->uintptr_t{
+        uintptr_t value=Mem::ReadPtr(t.controller+uintptr_t(offset));
+        if(!value||!g_Engine->IsObjectLive(value)||!g_Engine->IsA(value,"ProgressComponent"))return 0;
+        bool owned=false;uintptr_t outer=value;
+        for(int depth=0;depth<6&&outer;++depth){
+            outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);
+            if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){owned=true;break;}
+        }
+        if(!owned)return 0;
+        progressCache[t.guid]={t.controller,value};return value;
+    };
+    if(auto value=acceptField(0x1370))return value;
+    // The stripped controller may move its field. Probe a bounded local field
+    // range before traversing the global UObject registry.
+    static std::unordered_map<std::string,std::pair<uintptr_t,int32_t>> fieldCursors;
+    auto& field=fieldCursors[t.guid];
+    if(field.first!=t.controller)field={t.controller,0x1000};
+    const auto fieldStarted=std::chrono::steady_clock::now();
+    int fields=0;
+    while(field.second<0x1800&&fields<128&&
+          std::chrono::steady_clock::now()-fieldStarted<std::chrono::microseconds(500)){
+        const int32_t offset=field.second;field.second+=8;++fields;
+        if(auto value=acceptField(offset)){fieldCursors.erase(t.guid);return value;}
+    }
+    if(field.second<0x1800)return 0;
+    // Shipping builds may strip the reflected controller property. Search in
+    // short worker slices so a login cannot monopolize the object registry.
+    static std::unordered_map<std::string,std::pair<uintptr_t,int32_t>> cursors;
+    auto& cursor=cursors[t.guid];
+    if(cursor.first!=t.controller)cursor={t.controller,0};
+    const int32_t objectCount=g_Engine->GetObjectCount();
+    if(cursor.second>=objectCount)cursor.second=0;
+    const auto started=std::chrono::steady_clock::now();
+    int inspected=0;
+    for(int32_t i=cursor.second;i<objectCount&&inspected<512;++i,++inspected){
+        cursor.second=i+1;
+        if(std::chrono::steady_clock::now()-started>=std::chrono::microseconds(500))break;
         uintptr_t component=g_Engine->GetObjectByIndex(i);if(!component||!g_Engine->IsObjectLive(component)||!g_Engine->IsA(component,"ProgressComponent"))continue;
-        uintptr_t outer=component;for(int depth=0;depth<6&&outer;++depth){outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){progressCache[t.guid]={t.controller,component};return component;}}
+        uintptr_t outer=component;for(int depth=0;depth<6&&outer;++depth){outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){progressCache[t.guid]={t.controller,component};cursors.erase(t.guid);return component;}}
     }
     return 0;
 }
 bool Query(uintptr_t progress,const CatalogEntry&entry){alignas(8) struct { void* data; std::uint8_t result; std::uint8_t padding[7]; } params{};params.data=reinterpret_cast<void*>(entry.object);processEvent(reinterpret_cast<void*>(progress),reinterpret_cast<void*>(entry.kind=="building"?buildingQuery:recipeQuery),&params);return params.result!=0;}
-bool TargetStillOnline(const Target&t){Lock lock(targetMutex);return std::any_of(targets.begin(),targets.end(),[&](const Target&v){return v.guid==t.guid&&v.controller==t.controller;});}
+int TargetStillOnline(const Target&t){
+    if(pthread_mutex_trylock(&targetMutex)!=0)return -1;
+    const bool online=std::any_of(targets.begin(),targets.end(),[&](const Target&v){return v.guid==t.guid&&v.controller==t.controller&&v.spawned;});
+    pthread_mutex_unlock(&targetMutex);
+    return online?1:0;
+}
 bool ResolveCatalogObjects(){
-    std::unordered_map<std::string,uintptr_t> recipes,buildings;
-    for(int32_t i=0;i<g_Engine->GetObjectCount();++i){uintptr_t object=g_Engine->GetObjectByIndex(i);if(!object||!g_Engine->IsObjectLive(object))continue;if(g_Engine->IsA(object,"RecipeData"))recipes.emplace(g_Engine->GetObjectName(object),object);else if(g_Engine->IsA(object,"BuildingPieceData"))buildings.emplace(g_Engine->GetObjectName(object),object);}
+    static std::unordered_map<std::string,uintptr_t> recipes,buildings;
+    static int32_t cursor=0;
+    if(cursor==0){recipes.clear();buildings.clear();}
+    const int32_t objectCount=g_Engine->GetObjectCount();
+    const auto started=std::chrono::steady_clock::now();
+    int inspected=0;
+    while(cursor<objectCount&&inspected<2048&&
+          std::chrono::steady_clock::now()-started<std::chrono::milliseconds(2)){
+        uintptr_t object=g_Engine->GetObjectByIndex(cursor++);++inspected;
+        if(!object||!g_Engine->IsObjectLive(object))continue;
+        if(g_Engine->IsA(object,"RecipeData"))recipes.emplace(g_Engine->GetObjectName(object),object);
+        else if(g_Engine->IsA(object,"BuildingPieceData"))buildings.emplace(g_Engine->GetObjectName(object),object);
+    }
+    if(cursor<objectCount){catalogCompatibility=0;compatibility=0;nextResolve=std::chrono::steady_clock::now()+std::chrono::milliseconds(10);return false;}
+    cursor=0;
     std::uint64_t count=0;for(auto&entry:catalog){const auto&source=entry.kind=="building"?buildings:recipes;auto found=source.find(entry.internal);entry.object=found==source.end()?0:found->second;if(entry.object)++count;}resolved=count;
+    recipes.clear();buildings.clear();
     if(count==catalog.size()){catalogCompatibility=1;layoutCompatibility=1;compatibility=1;nextCycle=std::chrono::steady_clock::now();LogMessage("Player recipe catalog resolved all "+std::to_string(count)+" runtime objects");return true;}
-    catalogCompatibility=0;compatibility=0;LogMessage("Player recipe catalog pending: resolved "+std::to_string(count)+" of "+std::to_string(catalog.size())+" runtime objects (loaded recipes="+std::to_string(recipes.size())+", buildings="+std::to_string(buildings.size())+")");return false;
+    catalogCompatibility=0;compatibility=0;nextResolve=std::chrono::steady_clock::now()+std::chrono::seconds(10);LogMessage("Player recipe catalog pending: resolved "+std::to_string(count)+" of "+std::to_string(catalog.size())+" runtime objects");return false;
 }
 }
 
@@ -91,13 +144,37 @@ bool InitializePlayerRecipeTracking(const std::string& path,uintptr_t moduleBase
     uintptr_t processOffset=0,a=0,b=0,c=0,d=0;if(!GetAdminTeleportOffsets(a,b,processOffset,c,d)||moduleBase+processOffset>=moduleEnd){compatibility=-3;queryCompatibility=-1;return false;}processEvent=reinterpret_cast<ProcessEventFn>(moduleBase+processOffset);recipeQuery=g_Engine->FindFunction("ProgressComponent","IsRecipeUnlocked");buildingQuery=g_Engine->FindFunction("ProgressComponent","IsBuildingUnlocked");if(!recipeQuery||!buildingQuery){compatibility=-4;queryCompatibility=-1;return false;}if(!ValidateQueryLayout(recipeQuery,"RecipeData")||!ValidateQueryLayout(buildingQuery,"BuildingData")){compatibility=-5;queryCompatibility=-1;layoutCompatibility=-1;LogMessage("Player recipe query parameter layout changed; tracking disabled");return false;}queryCompatibility=1;
     nextResolve=std::chrono::steady_clock::now();ResolveCatalogObjects();LogMessage(compatibility.load()==1?"Player recipe tracking initialized with "+std::to_string(catalog.size())+" recipes":"Player recipe tracking waiting for runtime recipe objects");return true;
 }
-void UpdatePlayerRecipeTargets(const std::vector<PlayerInfo>& players){std::vector<Target> fresh;for(const auto&p:players)if(!p.characterGuid.empty()&&p.controllerPtr){Target target{p.characterGuid,p.controllerPtr,p.pawnPtr,p.playerStatePtr,0};const auto started=std::chrono::steady_clock::now();target.progress=FindProgress(target);RecordMaximum(maximumProgressLookupUs,static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-started).count()));fresh.push_back(std::move(target));}Lock lock(targetMutex);targets=std::move(fresh);}
-void RefreshPlayerRecipeTrackingCompatibility(){if(!g_Engine||compatibility.load()<0||compatibility.load()==1)return;const auto now=std::chrono::steady_clock::now();if(now<nextResolve)return;ResolveCatalogObjects();nextResolve=now+std::chrono::seconds(10);}
+void UpdatePlayerRecipeTargets(const std::vector<PlayerInfo>& players){std::vector<Target> fresh;for(const auto&p:players)if(!p.characterGuid.empty()&&p.controllerPtr){Target target{p.characterGuid,p.controllerPtr,p.pawnPtr,p.playerStatePtr,0,p.spawned};const auto started=std::chrono::steady_clock::now();target.progress=FindProgress(target);RecordMaximum(maximumProgressLookupUs,static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-started).count()));fresh.push_back(std::move(target));}Lock lock(targetMutex);targets=std::move(fresh);}
+uintptr_t GetCachedPlayerRecipeProgress(const std::string& characterGuid,uintptr_t controller){
+    if(characterGuid.empty()||!controller||pthread_mutex_trylock(&targetMutex)!=0)return 0;
+    uintptr_t progress=0;
+    for(const auto&target:targets)if(target.guid==characterGuid&&target.controller==controller){progress=target.progress;break;}
+    pthread_mutex_unlock(&targetMutex);
+    return progress;
+}
+int GetCachedPlayerOnline(const std::string& characterGuid,uintptr_t controller){
+    if(characterGuid.empty()||!controller)return 0;
+    if(pthread_mutex_trylock(&targetMutex)!=0)return -1;
+    const bool online=std::any_of(targets.begin(),targets.end(),[&](const Target& target){return target.guid==characterGuid&&target.controller==controller&&target.pawn&&target.spawned;});
+    pthread_mutex_unlock(&targetMutex);
+    return online?1:0;
+}
+void RefreshPlayerRecipeTrackingCompatibility(){if(!g_Engine||compatibility.load()<0||compatibility.load()==1)return;const auto now=std::chrono::steady_clock::now();if(now<nextResolve)return;ResolveCatalogObjects();}
 void ProcessPlayerRecipeTracking(){
     if(!g_Engine||compatibility.load()!=1)return;
     const auto now=std::chrono::steady_clock::now();
-    if(active&&!TargetStillOnline(active->target))active.reset();
-    if(!active){if(now<nextCycle)return;std::vector<Target> current;{Lock lock(targetMutex);current=targets;}if(current.empty()){nextCycle=now+std::chrono::seconds(2);return;}static size_t targetCursor=0;if(targetCursor>=current.size())targetCursor=0;Target target=current[targetCursor++];if(!target.progress||!g_Engine->IsObjectLive(target.progress)||!g_Engine->IsA(target.progress,"ProgressComponent")){layoutCompatibility=0;++failures;nextCycle=now+std::chrono::seconds(1);return;}layoutCompatibility=1;active=std::make_unique<Scan>();active->target=target;active->progress=target.progress;active->unlocked.reserve(catalog.size());nextQuery=now;}
+    if(active){const int online=TargetStillOnline(active->target);if(online<0)return;if(!online)active.reset();}
+    if(!active){
+        if(now<nextCycle||pthread_mutex_trylock(&targetMutex)!=0)return;
+        static size_t targetCursor=0;
+        const bool empty=targets.empty();
+        Target target;
+        if(!empty){if(targetCursor>=targets.size())targetCursor=0;target=targets[targetCursor++];}
+        pthread_mutex_unlock(&targetMutex);
+        if(empty){nextCycle=now+std::chrono::seconds(2);return;}
+        if(!target.progress||!g_Engine->IsObjectLive(target.progress)||!g_Engine->IsA(target.progress,"ProgressComponent")){layoutCompatibility=0;++failures;nextCycle=now+std::chrono::seconds(1);return;}
+        layoutCompatibility=1;active=std::make_unique<Scan>();active->target=target;active->progress=target.progress;active->unlocked.reserve(catalog.size());nextQuery=now;
+    }
     if(!active||!g_Engine->IsObjectLive(active->progress)){active.reset();++failures;return;}
     if(active->cursor<catalog.size()){
         if(now<nextQuery)return;const auto batchStarted=std::chrono::steady_clock::now();int queries=0;

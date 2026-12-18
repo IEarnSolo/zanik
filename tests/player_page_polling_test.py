@@ -66,7 +66,8 @@ assert "LogMapRegions: Revealing map region [" in activity_discovery
 assert "ReadRegionServerLog(current,capturedAt)" in activity_discovery
 assert "regionServerLogOffset=end<0?0:std::streamoff(end)" in activity_discovery
 assert '"BP_RevealedMapFogComponent","RevealedMapFogComponent","RevealedMapFogComponentRef"' in activity_discovery
-assert "regionFallbackScannedControllers.insert(controllerIdentity).second" in activity_discovery
+assert "BoundedComponentFallback(t,\"RevealedMapFogComponent\",regionCache)" in activity_discovery
+assert "std::chrono::microseconds(500)" in activity_discovery
 assert "regionCatalogScanned" not in activity_discovery
 
 print("unified two-second polling and known-object observation avoid repeated registry scans: ok")

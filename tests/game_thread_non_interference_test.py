@@ -112,6 +112,24 @@ resolve_time_provider = resources.split("uintptr_t ResolveTimeProvider", 1)[1].s
 )[0]
 assert "GetObjectCount" not in resolve_time_provider
 
+# Player login must not scan the Unreal name pool or object registry from the
+# free-building game-thread reconciliation path.
+free_building_tag = storage.split("bool FindFreeBuildingDifficultyTag(", 1)[1].split(
+    "bool ReadDifficultyPayload(", 1)[0]
+free_building_progress = storage.split("uintptr_t ResolveFreeBuildingProgress(", 1)[1].split(
+    "bool NotifyFreeBuildingClientRefresh(", 1)[0]
+assert "GetObjectCount" not in free_building_tag + free_building_progress
+assert "FindPropertyOffset" not in free_building_progress
+assert "NamePool_Blocks" not in free_building_tag
+assert "GetCachedPlayerRecipeProgress" in free_building_progress
+assert "freeBuildingClientReconcileMaximumMicros" in storage
+assert "if(engineMicros+elapsed>=50000)++performanceHitches" in storage
+storage_action = storage.split("void ProcessOneStorageAction(){", 1)[1].split("void WriteJump(", 1)[0]
+assert "GetAllPlayers()" not in storage_action
+assert "GetCachedPlayerOnline" in storage_action
+recipes = (root / "src/engine/player_recipes.cpp").read_text()
+assert "pthread_mutex_trylock(&targetMutex)" in recipes
+
 # Hook-side logging is a bounded enqueue; file writes happen only when the
 # service worker explicitly flushes the queue.
 assert "QueueCapacity = 256" in logger

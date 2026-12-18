@@ -44,8 +44,115 @@ std::int64_t Now(){return std::chrono::duration_cast<std::chrono::seconds>(std::
 std::vector<std::string> Split(const std::string&v,char s){std::vector<std::string>o;size_t p=0;for(;;){size_t a=v.find(s,p);o.push_back(v.substr(p,a==std::string::npos?a:a-p));if(a==std::string::npos)return o;p=a+1;}}
 std::string Key(std::string v){std::string o;for(unsigned char c:v)if(std::isalnum(c))o+=char(std::tolower(c));for(const char*prefix:{"default","da","bp","quest","data"})if(o.rfind(prefix,0)==0)o.erase(0,std::char_traits<char>::length(prefix));return o;}
 void Max(std::atomic<std::uint64_t>&m,std::uint64_t v){auto p=m.load();while(v>p&&!m.compare_exchange_weak(p,v)){}}
-uintptr_t FindComponent(const Target&t){auto c=componentCache.find(t.guid);if(c!=componentCache.end()){const auto&cached=c->second;if(cached.controller==t.controller&&cached.pawn==t.pawn&&cached.state==t.state&&cached.identity&&g_Engine->IsObjectLive(cached.component)&&g_Engine->GetObjectIdentity(cached.component)==cached.identity&&g_Engine->IsA(cached.component,"QuestProgressComponent")){++cacheHits;return cached.component;}componentCache.erase(c);}++cacheMisses;for(int32_t i=0;i<g_Engine->GetObjectCount();++i){uintptr_t x=g_Engine->GetObjectByIndex(i);if(!x||!g_Engine->IsObjectLive(x)||!g_Engine->IsA(x,"QuestProgressComponent"))continue;uintptr_t outer=x;for(int d=0;d<7&&outer;++d){outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){const auto identity=g_Engine->GetObjectIdentity(x);if(identity){componentCache[t.guid]={t.controller,t.pawn,t.state,x,identity};return x;}}}}return 0;}
-bool ResolveObjects(){std::unordered_map<std::string,std::vector<std::pair<uintptr_t,std::string>>> objects;std::vector<std::string> diagnostic;for(int32_t i=0;i<g_Engine->GetObjectCount();++i){uintptr_t o=g_Engine->GetObjectByIndex(i);if(!o||!g_Engine->IsObjectLive(o))continue;std::string name=g_Engine->GetObjectName(o),key=Key(name);if(key.empty())continue;std::string cls=g_Engine->GetObjectClassName(o);objects[key].push_back({o,cls});if(diagnostic.size()<40&&(name.find("Quest")!=std::string::npos||cls.find("Quest")!=std::string::npos))diagnostic.push_back(name+"["+cls+"]");}std::uint64_t count=0;for(auto&e:catalog){e.object=0;auto found=objects.find(e.key);if(found==objects.end()||found->second.size()!=1)continue;const auto&candidate=found->second.front();if(candidate.second.find("Quest")!=std::string::npos||g_Engine->IsA(candidate.first,"QuestData")){e.object=candidate.first;++count;}}resolved=count;if(count==catalog.size()){catalogCompat=1;componentCompat=1;compatibility=1;nextCycle=std::chrono::steady_clock::now();return true;}catalogCompat=0;compatibility=0;LogMessage("Quest catalog pending: resolved "+std::to_string(count)+" of "+std::to_string(catalog.size())+" objects");if(count==0&&!diagnostic.empty()){std::string sample;for(const auto&v:diagnostic)sample+=(sample.empty()?"":" | ")+v;LogMessage("Quest object sample: "+sample);}return false;}
+uintptr_t FindComponent(const Target&t){
+    auto c=componentCache.find(t.guid);
+    if(c!=componentCache.end()){
+        const auto&cached=c->second;
+        if(cached.controller==t.controller&&cached.pawn==t.pawn&&cached.state==t.state&&
+           cached.identity&&g_Engine->IsObjectLive(cached.component)&&
+           g_Engine->GetObjectIdentity(cached.component)==cached.identity&&
+           g_Engine->IsA(cached.component,"QuestProgressComponent")){
+            ++cacheHits;return cached.component;
+        }
+        componentCache.erase(c);
+    }
+    ++cacheMisses;
+    auto accept=[&](uintptr_t x)->uintptr_t{
+        if(!x||!g_Engine->IsObjectLive(x)||!g_Engine->IsA(x,"QuestProgressComponent"))return 0;
+        bool owned=false;uintptr_t outer=x;
+        for(int depth=0;depth<7&&outer;++depth){
+            outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);
+            if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){owned=true;break;}
+        }
+        if(!owned)return 0;
+        const auto identity=g_Engine->GetObjectIdentity(x);
+        if(!identity)return 0;
+        componentCache[t.guid]={t.controller,t.pawn,t.state,x,identity};
+        return x;
+    };
+    if(auto x=accept(Mem::ReadPtr(t.controller+0x1320)))return x;
+    static std::unordered_map<std::string,std::pair<uintptr_t,int32_t>> fieldCursors;
+    auto& field=fieldCursors[t.guid];
+    if(field.first!=t.controller)field={t.controller,0x1000};
+    const auto fieldStarted=std::chrono::steady_clock::now();
+    int fields=0;
+    while(field.second<0x1800&&fields<128&&
+          std::chrono::steady_clock::now()-fieldStarted<std::chrono::microseconds(500)){
+        const int32_t offset=field.second;field.second+=8;++fields;
+        if(auto x=accept(Mem::ReadPtr(t.controller+uintptr_t(offset)))){
+            fieldCursors.erase(t.guid);return x;
+        }
+    }
+    if(field.second<0x1800)return 0;
+    static std::unordered_map<std::string,std::pair<uintptr_t,int32_t>> cursors;
+    auto& cursor=cursors[t.guid];
+    if(cursor.first!=t.controller)cursor={t.controller,0};
+    const int32_t count=g_Engine->GetObjectCount();
+    if(cursor.second>=count)cursor.second=0;
+    const auto started=std::chrono::steady_clock::now();
+    int inspected=0;
+    for(int32_t i=cursor.second;i<count&&inspected<512;++i,++inspected){
+        cursor.second=i+1;
+        if(std::chrono::steady_clock::now()-started>=std::chrono::microseconds(500))break;
+        uintptr_t x=g_Engine->GetObjectByIndex(i);
+        if(!x||!g_Engine->IsObjectLive(x)||!g_Engine->IsA(x,"QuestProgressComponent"))continue;
+        uintptr_t outer=x;
+        for(int d=0;d<7&&outer;++d){
+            outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);
+            if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){
+                if(auto found=accept(x)){cursors.erase(t.guid);return found;}
+            }
+        }
+    }
+    return 0;
+}
+bool ResolveObjects(){
+    static std::unordered_map<std::string,std::vector<std::pair<uintptr_t,std::string>>> objects;
+    static std::unordered_set<std::string> wanted;
+    static int32_t cursor=0;
+    if(cursor==0){
+        objects.clear();wanted.clear();
+        for(const auto&entry:catalog)wanted.insert(entry.key);
+    }
+    const int32_t objectCount=g_Engine->GetObjectCount();
+    const auto started=std::chrono::steady_clock::now();
+    int inspected=0;
+    while(cursor<objectCount&&inspected<2048&&
+          std::chrono::steady_clock::now()-started<std::chrono::milliseconds(2)){
+        uintptr_t object=g_Engine->GetObjectByIndex(cursor++);++inspected;
+        if(!object||!g_Engine->IsObjectLive(object))continue;
+        std::string key=Key(g_Engine->GetObjectName(object));
+        if(!wanted.count(key))continue;
+        objects[key].push_back({object,g_Engine->GetObjectClassName(object)});
+    }
+    if(cursor<objectCount){
+        catalogCompat=0;compatibility=0;
+        nextResolve=std::chrono::steady_clock::now()+std::chrono::milliseconds(10);
+        return false;
+    }
+    cursor=0;
+    std::uint64_t count=0;
+    for(auto&entry:catalog){
+        entry.object=0;
+        auto found=objects.find(entry.key);
+        if(found==objects.end()||found->second.size()!=1)continue;
+        const auto&candidate=found->second.front();
+        if(candidate.second.find("Quest")!=std::string::npos||
+           g_Engine->IsA(candidate.first,"QuestData")){
+            entry.object=candidate.first;++count;
+        }
+    }
+    objects.clear();wanted.clear();resolved=count;
+    if(count==catalog.size()){
+        catalogCompat=1;componentCompat=1;compatibility=1;
+        nextCycle=std::chrono::steady_clock::now();return true;
+    }
+    catalogCompat=0;compatibility=0;
+    nextResolve=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+    LogMessage("Quest catalog pending: resolved "+std::to_string(count)+" of "+
+               std::to_string(catalog.size())+" objects");
+    return false;
+}
 std::string Status(uint8_t state){return state==2?"completed":state==1?"in_progress":"not_started";}
 uint8_t Query(uintptr_t component,uintptr_t quest){alignas(8)unsigned char p[32]{};std::memcpy(p+questParamOffset,&quest,sizeof(quest));processEvent(reinterpret_cast<void*>(component),reinterpret_cast<void*>(getState),p);return p[stateReturnOffset];}
 std::string QueryObjective(uintptr_t component,uintptr_t quest){
@@ -188,7 +295,7 @@ bool ReadTrackedQuest(uintptr_t component,std::string&id){
 }
 bool InitializePlayerQuestTracking(const std::string&path,uintptr_t moduleBase,uintptr_t moduleEnd){const char*toggle=std::getenv("DW_QUEST_TRACKING_ENABLED");if(toggle&&(std::string(toggle)=="0"||std::string(toggle)=="false")){enabled=0;compatibility=-8;return false;}enabled=1;compatibility=-7;std::ifstream in(path);if(!in){catalogCompat=-1;compatibility=-1;return false;}std::string line;size_t expected=0;while(std::getline(in,line)){if(!line.empty()&&line.back()=='\r')line.pop_back();if(line.rfind("#",0)==0){auto a=line.find("fingerprint=");if(a!=std::string::npos)fingerprint=line.substr(a+12,64);a=line.find("count=");if(a!=std::string::npos)try{expected=std::stoull(line.substr(a+6));}catch(...){}continue;}auto f=Split(line,'\t');if(f.size()!=3||f[0].empty()||f[1].empty()||f[2].empty())continue;catalog.push_back({f[0],f[1],Key(f[2]),0});}if(catalog.empty()||catalog.size()!=expected||fingerprint.size()!=64){catalogCompat=-1;compatibility=-2;return false;}uintptr_t a=0,b=0,pe=0,c=0,d=0;if(!GetAdminTeleportOffsets(a,b,pe,c,d)||moduleBase+pe>=moduleEnd){queryCompat=-1;compatibility=-3;return false;}processEvent=reinterpret_cast<ProcessEventFn>(moduleBase+pe);getState=g_Engine->FindFunction("QuestProgressComponent","GetQuestState");if(!getState){queryCompat=-1;compatibility=-4;return false;}auto fields=g_Engine->GetStructPropertyOffsets(getState);if(!fields.empty()){bool input=false,result=false;for(const auto&f:fields){if(f.first=="ReturnValue"&&f.second<32){stateReturnOffset=f.second;result=true;}else if((f.first=="Quest"||f.first=="QuestData"||f.first=="InQuest"||f.first=="InQuestData")&&f.second+sizeof(uintptr_t)<=32){questParamOffset=f.second;input=true;}}if((input||result)&&(!input||!result||questParamOffset==stateReturnOffset)){queryCompat=-1;compatibility=-5;return false;}if(!input&&!result)LogMessage("Quest GetQuestState fields stripped; using fingerprint-bound ABI and behavioral state validation");}queryCompat=1;if(!InitializeObjectiveQuery(moduleBase,moduleEnd)){objectiveCompat=-1;LogMessage("Quest current-objective decoding compatibility unavailable; status tracking remains enabled");}if(!InstallTrackedQuestCapture(moduleBase,moduleEnd,pe))LogMessage("Tracked quest notification capture compatibility unavailable; reflected-property fallback remains enabled");nextResolve=std::chrono::steady_clock::now();ResolveObjects();return compatibility.load()==1;}
 void UpdatePlayerQuestTargets(const std::vector<PlayerInfo>&players){DrainTrackedQuestCaptures();std::vector<Target> fresh;for(const auto&p:players){if(p.characterGuid.empty()||!p.controllerPtr){if(!p.characterGuid.empty())++invalidIdentities;continue;}Target t{p.characterGuid,p.controllerPtr,p.pawnPtr,p.playerStatePtr,0,0};t.component=FindComponent(t);if(t.component)t.componentIdentity=g_Engine->GetObjectIdentity(t.component);fresh.push_back(t);}{Lock l(targetMutex);targets=std::move(fresh);}}
-void RefreshPlayerQuestTrackingCompatibility(){if(!enabled||!g_Engine)return;DrainTrackedQuestCaptures();if(compatibility.load()<0||compatibility.load()==1)return;auto now=std::chrono::steady_clock::now();if(now<nextResolve)return;ResolveObjects();nextResolve=now+std::chrono::seconds(10);}
+void RefreshPlayerQuestTrackingCompatibility(){if(!enabled||!g_Engine)return;DrainTrackedQuestCaptures();if(compatibility.load()<0||compatibility.load()==1)return;auto now=std::chrono::steady_clock::now();if(now<nextResolve)return;ResolveObjects();}
 void ProcessPlayerQuestTracking(){
     if(!enabled||!g_Engine||compatibility.load()!=1)return;
     auto now=std::chrono::steady_clock::now();

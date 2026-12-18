@@ -343,6 +343,7 @@ with tempfile.TemporaryDirectory() as name:
     recipe25 = by_version[25]
     recipe25["recipe"]["jsonTargets"] = recipe25["jsonTargets"]
     recipe25["recipe"]["_path"] = str(historical_recipe_path)
+    recipe26 = by_version[26]
     recipe16["recipe"]["_path"] = str(historical_recipe_path)
     recipe6["recipe"]["jsonTargets"] = recipe6["jsonTargets"]
     recipe7["recipe"]["jsonTargets"] = recipe7["jsonTargets"]
@@ -459,19 +460,27 @@ with tempfile.TemporaryDirectory() as name:
         contracts, [], [], True)
     assert dirty == {"materials", "spell-and-perk-artwork", "skills"}, (
         f"recipe-25 activity catalog migration rebuilt unrelated groups: {dirty}")
+    historical_recipe_path.write_text(json.dumps(recipe26["recipe"], indent=2) + "\n")
+    assert hashlib.sha256(historical_recipe_path.read_bytes()).hexdigest() == recipe26["sha256"]
+    recipe26["recipe"]["jsonTargets"] = recipe26["jsonTargets"]
+    recipe26["recipe"]["_path"] = str(historical_recipe_path)
     dirty = pipeline.selective_generation_groups(
-        recipe25["recipe"], recipe,
+        recipe25["recipe"], recipe26["recipe"],
         {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
          "contracts": contracts}, contracts, [], [], True)
     assert dirty == {"materials", "recipes"}, (
         f"recipe-26 catalog migration rebuilt unrelated groups: {dirty}")
+    dirty = pipeline.selective_generation_groups(
+        recipe26["recipe"], recipe,
+        {"schemaVersion": 1, "graphVersion": pipeline.GENERATION_GRAPH_VERSION,
+         "contracts": contracts}, contracts, [], [], True)
+    assert dirty == set(), f"recipe-27 profile migration rebuilt generated outputs: {dirty}"
     old_checkpoint = {"recipeSha256": recipe25["sha256"],
                       "mappingSha256": "mapping", "json": {"manifestSha256": "exports"},
                       "fingerprints": {"recipeSha256": recipe25["sha256"],
                                        "gameContentSha256": "content"}}
     new_checkpoint = json.loads(json.dumps(old_checkpoint))
-    new_checkpoint["recipeSha256"] = hashlib.sha256(
-        (ROOT / "asset-tools/extraction-recipes.json").read_bytes()).hexdigest()
+    new_checkpoint["recipeSha256"] = recipe26["sha256"]
     new_checkpoint["fingerprints"]["recipeSha256"] = new_checkpoint["recipeSha256"]
     assert pipeline.reviewed_recipe_26_checkpoint_migration(old_checkpoint, new_checkpoint)
     altered_export = json.loads(json.dumps(new_checkpoint))
@@ -480,6 +489,17 @@ with tempfile.TemporaryDirectory() as name:
     altered_content = json.loads(json.dumps(new_checkpoint))
     altered_content["fingerprints"]["gameContentSha256"] = "different"
     assert not pipeline.reviewed_recipe_26_checkpoint_migration(old_checkpoint, altered_content)
+    latest_checkpoint = json.loads(json.dumps(new_checkpoint))
+    latest_checkpoint["recipeSha256"] = hashlib.sha256(
+        (ROOT / "asset-tools/extraction-recipes.json").read_bytes()).hexdigest()
+    latest_checkpoint["fingerprints"]["recipeSha256"] = latest_checkpoint["recipeSha256"]
+    assert pipeline.reviewed_recipe_27_checkpoint_migration(new_checkpoint, latest_checkpoint)
+    altered_export = json.loads(json.dumps(latest_checkpoint))
+    altered_export["json"]["manifestSha256"] = "different"
+    assert not pipeline.reviewed_recipe_27_checkpoint_migration(new_checkpoint, altered_export)
+    altered_content = json.loads(json.dumps(latest_checkpoint))
+    altered_content["fingerprints"]["gameContentSha256"] = "different"
+    assert not pipeline.reviewed_recipe_27_checkpoint_migration(new_checkpoint, altered_content)
     assert pipeline.GROUP_OUTPUTS["world-map"] == (
         "world-map.jpg", "world-map-1024.jpg", "world-map-2048.jpg")
     assert pipeline.GROUP_OUTPUTS["materials"] == ("material-first-pickup-catalog.tsv",)

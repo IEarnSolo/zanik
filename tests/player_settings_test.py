@@ -60,6 +60,7 @@ for token in ("HookValidateBuildingMaterials", "HookValidateBuildingDonation",
               "Client_OnBuildingsUnlocked", "fromLoadedState=true",
               "NotifyFreeBuildingClientRefresh", "ResolveFreeBuildingProgress",
               "freeBuildingClientRefreshes", "freeBuildingClientRefreshFailures", "refreshNotBefore", "milliseconds(750)",
+              "freeBuildingClientRefreshDeferred", "freeBuildingClientReconcileMaximumMicros",
               "FMemoryReallocOffset", "0x04A9C330"):
     assert token in storage
 assert "if(ZanikConfig::AdminPlayerSettings())" in storage

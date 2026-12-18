@@ -231,12 +231,15 @@ std::string MapPlayersJson(const std::vector<StoredPlayer>& players,
          << Escape(assetVersion) << "\",\"players\":[";
     bool first=true;
     for(const auto& player:players){
-        if(!player.online||!player.hasMapLocation)continue;
+        if(!player.online)continue;
         if(!first)json<<',';
         first=false;
         json << "{\"id\":\"" << Escape(player.id) << "\",\"name\":\""
-             << Escape(player.name) << "\",\"x\":" << std::fixed << std::setprecision(8)
-             << player.mapX << ",\"y\":" << player.mapY << ",\"location\":"
+             << Escape(player.name) << '"';
+        if(player.hasMapLocation)
+            json << ",\"x\":" << std::fixed << std::setprecision(8)
+                 << player.mapX << ",\"y\":" << player.mapY;
+        json << ",\"location\":"
              << (player.location.empty()?"null":"\""+Escape(player.location)+"\"")
              << ",\"dungeonEntrance\":" << (player.mapAtDungeonEntrance?"true":"false") << '}';
     }

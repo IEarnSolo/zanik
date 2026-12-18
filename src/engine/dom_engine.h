@@ -73,6 +73,11 @@ constexpr uintptr_t GWorld_26670300   = 0x0DDCB5F8;
 constexpr uintptr_t GObjects_27119874 = 0x0DE15590;
 constexpr uintptr_t GNames_27119874   = 0x0DD5A078;
 constexpr uintptr_t GWorld_27119874   = 0x0DF34678;
+// Build 27442398 shifts the name pool and object array by 0x1000. Exact
+// executable references resolve these candidates; runtime structure checks
+// still govern whether each global is published.
+constexpr uintptr_t GObjects_27442398 = 0x0DE16590;
+constexpr uintptr_t GNames_27442398   = 0x0DD5B078;
 
 // TUObjectArray / FUObjectItem - Source: RSDWSDK/CppSDK/SDK/Basic.hpp
 constexpr uintptr_t ObjArray_Objects     = 0x00;
@@ -495,6 +500,7 @@ struct NpcDiagnostics {
     int unloadedNodes = 0;
     int loadedSpawnPoints = 0;
     int authoritativeTimerCompatibility = 0;
+    int authoritativeTimerFailureStage = 0;
     int authoritativeRespawnTimers = 0;
     std::uint64_t ambiguousMatches = 0;
     std::uint64_t rejectedActors = 0;
@@ -770,6 +776,9 @@ struct FreeBuildingStageDiagnostics {
     std::uint64_t clientRestores = 0;
     std::uint64_t clientRefreshes = 0;
     std::uint64_t clientRefreshFailures = 0;
+    std::uint64_t clientRefreshDeferred = 0;
+    std::uint64_t clientReconcileMaximumMicroseconds = 0;
+    std::uint64_t clientReconcileSlowCalls = 0;
     std::uint64_t clientOverrideFailures = 0;
     std::uint64_t clientCreateFailures = 0;
     std::uint64_t clientSourceFailures = 0;
@@ -924,6 +933,9 @@ struct PlayerDiscoveryDiagnostics {
     std::uint64_t unavailablePingSamples = 0;
     std::uint64_t healthSamples = 0;
     std::uint64_t skillSamples = 0;
+    int mapLocations = 0;
+    std::uint64_t mapProjectionFailures = 0;
+    std::uint64_t mapEntranceRejected = 0;
 };
 PlayerDiscoveryDiagnostics GetPlayerDiscoveryDiagnostics();
 struct PlayerRecipeSnapshot {
@@ -951,6 +963,8 @@ struct PlayerRecipeDiagnostics {
 };
 bool InitializePlayerRecipeTracking(const std::string& catalogPath, uintptr_t moduleBase, uintptr_t moduleEnd);
 void UpdatePlayerRecipeTargets(const std::vector<PlayerInfo>& players);
+uintptr_t GetCachedPlayerRecipeProgress(const std::string& characterGuid, uintptr_t controller);
+int GetCachedPlayerOnline(const std::string& characterGuid, uintptr_t controller);
 void ProcessPlayerRecipeTracking();
 void RefreshPlayerRecipeTrackingCompatibility();
 std::vector<PlayerRecipeSnapshot> ReadPlayerRecipeSnapshots();

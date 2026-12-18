@@ -40,7 +40,8 @@ const std::unordered_map<std::uint8_t,std::string> regionNames=[](){
 std::vector<Entry> catalog;std::vector<Target> targets;
 std::unordered_map<std::string,PlayerActivityDiscoverySnapshot> completedSnapshots;
 std::unordered_map<std::string,uintptr_t> progressCache,perkCache,regionCache;
-std::unordered_set<std::uint64_t> regionFallbackScannedControllers;
+struct ComponentScanCursor{std::uint64_t controllerIdentity=0;int32_t index=0;};
+std::unordered_map<std::string,ComponentScanCursor> componentScanCursors;
 pthread_mutex_t targetMutex=PTHREAD_MUTEX_INITIALIZER,snapshotMutex=PTHREAD_MUTEX_INITIALIZER;
 struct Lock{pthread_mutex_t*p;explicit Lock(pthread_mutex_t&v):p(&v){pthread_mutex_lock(p);}~Lock(){pthread_mutex_unlock(p);}};
 std::unique_ptr<Scan> active;ProcessEventFn processEvent=nullptr;
@@ -59,9 +60,35 @@ std::array<RawRegionReveal,RegionRevealCapacity> regionRevealQueue{};
 std::atomic<std::uint64_t> regionRevealWrite{0},regionRevealRead{0};
 std::string materialFingerprint,unlockFingerprint;
 std::chrono::steady_clock::time_point nextMaterialResolve{};
-bool UsesExpandedRegionBitmap(){static const std::string hash=FileSha256("/proc/self/exe");return hash=="c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679"||hash=="30fd75dbf849802d629a90dbba6340c19665ebfc0a845784fafa7f83e84f4ddf";}
+bool UsesExpandedRegionBitmap(){static const std::string hash=FileSha256("/proc/self/exe");return hash=="c99c61b1d85938e928863f5f3bfc4946d92b8474f20e9eda45afc0f20c6f5679"||hash=="30fd75dbf849802d629a90dbba6340c19665ebfc0a845784fafa7f83e84f4ddf"||hash=="cb738bf78b3cc184c255882868f978c58e849d0a47b89e29634948315870b064";}
 
-uintptr_t ComponentFor(const Target&t,const char*type,const std::initializer_list<const char*>names,std::unordered_map<std::string,uintptr_t>&cache){auto known=cache.find(t.guid);if(known!=cache.end()&&g_Engine->IsObjectLive(known->second)&&g_Engine->IsA(known->second,type))return known->second;for(const char*name:names){int32_t offset=g_Engine->FindPropertyOffset(t.controller,name);if(offset<0||offset>0x3000)continue;uintptr_t value=Mem::ReadPtr(t.controller+uintptr_t(offset));if(value&&g_Engine->IsObjectLive(value)&&g_Engine->IsA(value,type)){cache[t.guid]=value;return value;}}for(int32_t i=0;i<g_Engine->GetObjectCount();++i){uintptr_t value=g_Engine->GetObjectByIndex(i);if(!value||!g_Engine->IsObjectLive(value)||!g_Engine->IsA(value,type))continue;uintptr_t outer=value;for(int depth=0;depth<7&&outer;++depth){outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){cache[t.guid]=value;return value;}}}return 0;}
+uintptr_t BoundedComponentFallback(const Target&t,const char*type,
+                                   std::unordered_map<std::string,uintptr_t>&cache){
+    const auto identity=g_Engine->GetObjectIdentity(t.controller);
+    if(!identity)return 0;
+    const std::string key=t.guid+":"+type;
+    auto& cursor=componentScanCursors[key];
+    if(cursor.controllerIdentity!=identity)cursor={identity,0};
+    const int32_t count=g_Engine->GetObjectCount();
+    if(cursor.index>=count)cursor.index=0;
+    const auto started=std::chrono::steady_clock::now();
+    int inspected=0;
+    for(int32_t i=cursor.index;i<count&&inspected<512;++i,++inspected){
+        cursor.index=i+1;
+        if(std::chrono::steady_clock::now()-started>=std::chrono::microseconds(500))break;
+        uintptr_t value=g_Engine->GetObjectByIndex(i);
+        if(!value||!g_Engine->IsObjectLive(value)||!g_Engine->IsA(value,type))continue;
+        uintptr_t outer=value;
+        for(int depth=0;depth<7&&outer;++depth){
+            outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);
+            if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){
+                cache[t.guid]=value;componentScanCursors.erase(key);return value;
+            }
+        }
+    }
+    return 0;
+}
+uintptr_t ComponentFor(const Target&t,const char*type,const std::initializer_list<const char*>names,std::unordered_map<std::string,uintptr_t>&cache){auto known=cache.find(t.guid);if(known!=cache.end()&&g_Engine->IsObjectLive(known->second)&&g_Engine->IsA(known->second,type))return known->second;for(const char*name:names){int32_t offset=g_Engine->FindPropertyOffset(t.controller,name);if(offset<0||offset>0x3000)continue;uintptr_t value=Mem::ReadPtr(t.controller+uintptr_t(offset));if(value&&g_Engine->IsObjectLive(value)&&g_Engine->IsA(value,type)){cache[t.guid]=value;return value;}}return BoundedComponentFallback(t,type,cache);}
 uintptr_t ProgressFor(const Target&t){return ComponentFor(t,"ProgressComponent",{"BP_Components_Progress","ProgressComponent"},progressCache);}
 uintptr_t PerksFor(const Target&t){return ComponentFor(t,"SkillPerkComponent",{"BP_Components_SkillPerk","BP_Components_SkillPerks","SkillPerkComponent"},perkCache);}
 uintptr_t RegionComponentFor(const Target&t){
@@ -72,7 +99,7 @@ uintptr_t RegionComponentFor(const Target&t){
     if(getRevealedMapFogComponent&&processEvent){alignas(8)struct{void*returnValue;}params{};processEvent(reinterpret_cast<void*>(t.controller),reinterpret_cast<void*>(getRevealedMapFogComponent),&params);uintptr_t value=reinterpret_cast<uintptr_t>(params.returnValue);if(value&&g_Engine->IsObjectLive(value)&&g_Engine->IsA(value,"RevealedMapFogComponent")){regionCache[t.guid]=value;return value;}}
     if(!getRevealedMapFogComponent){auto known=regionCache.find(t.guid);if(known!=regionCache.end()&&g_Engine->IsObjectLive(known->second)&&g_Engine->IsA(known->second,"RevealedMapFogComponent"))return known->second;}
     for(const char*property:{"BP_RevealedMapFogComponent","RevealedMapFogComponent","RevealedMapFogComponentRef"}){int32_t offset=g_Engine->FindPropertyOffset(t.controller,property);if(offset<0||offset>0x3000)continue;uintptr_t value=Mem::ReadPtr(t.controller+uintptr_t(offset));if(value&&g_Engine->IsObjectLive(value)&&g_Engine->IsA(value,"RevealedMapFogComponent")){regionCache[t.guid]=value;return value;}}
-    const auto controllerIdentity=g_Engine->GetObjectIdentity(t.controller);if(!controllerIdentity||!regionFallbackScannedControllers.insert(controllerIdentity).second)return 0;for(int32_t i=0;i<g_Engine->GetObjectCount();++i){uintptr_t value=g_Engine->GetObjectByIndex(i);if(!value||!g_Engine->IsObjectLive(value)||!g_Engine->IsA(value,"RevealedMapFogComponent"))continue;uintptr_t outer=value;for(int depth=0;depth<7&&outer;++depth){outer=Mem::ReadPtr(outer+Offsets::UObject_Outer);if(outer&&(outer==t.controller||outer==t.pawn||outer==t.state)){regionCache[t.guid]=value;return value;}}}return 0;
+    return BoundedComponentFallback(t,"RevealedMapFogComponent",regionCache);
 }
 bool ReadRegions(const Target&p,std::uint64_t&bitmap,std::vector<ActivityRegionInfo>&out){uintptr_t component=RegionComponentFor(p);if(!component||!nativeRegionQuery){++regionComponentUnavailable;return false;}const int32_t reflected=g_Engine->FindPropertyOffset(component,"RevealedMapRegionsBitmap");if(reflected>=0&&uintptr_t(reflected)!=Offsets::RevealedMapFog_RevealedMapRegionsBitmap){++regionBitmapReadFailures;return false;}const auto address=component+Offsets::RevealedMapFog_RevealedMapRegionsBitmap;const bool expanded=UsesExpandedRegionBitmap();if(expanded){if(!Mem::Read(address,bitmap)){++regionBitmapReadFailures;return false;}}else{std::uint32_t legacy=0;if(!Mem::Read(address,legacy)){++regionBitmapReadFailures;return false;}bitmap=legacy;}lastRegionBitmap=bitmap;using QueryFn=bool(*)(const void*,unsigned int);const auto query=reinterpret_cast<QueryFn>(nativeRegionQuery);const unsigned bits=expanded?63u:32u;for(unsigned i=0;i<bits;++i){const auto mask=std::uint64_t(1)<<i;if(query(reinterpret_cast<const void*>(component),i)!=bool(bitmap&mask)){++regionQueryMismatches;lastRegionQueryMismatchBit=int(i);return false;}if(bitmap&mask){auto found=regionNames.find(static_cast<std::uint8_t>(i));if(found!=regionNames.end())out.push_back({static_cast<std::uint8_t>(i),found->second});}}std::uint64_t confirmed=0;if(expanded){if(!Mem::Read(address,confirmed)||confirmed!=bitmap){++regionBitmapReadbackFailures;return false;}}else{std::uint32_t legacy=0;if(!Mem::Read(address,legacy)||legacy!=bitmap){++regionBitmapReadbackFailures;return false;}}++regionSnapshotComplete;return true;}
 bool Query(uintptr_t component,uintptr_t function,uintptr_t object){alignas(8)struct{void*data;std::uint8_t result;std::uint8_t padding[7];}params{};params.data=reinterpret_cast<void*>(object);processEvent(reinterpret_cast<void*>(component),reinterpret_cast<void*>(function),&params);return params.result!=0;}
@@ -125,7 +152,48 @@ std::vector<NativeRegionDiscovery> ReadRegionServerLog(const std::vector<Target>
 std::vector<std::string> Split(const std::string&value,char separator){std::vector<std::string> out;size_t start=0;while(true){size_t at=value.find(separator,start);out.push_back(value.substr(start,at==std::string::npos?at:at-start));if(at==std::string::npos)break;start=at+1;}return out;}
 bool LoadMaterialCatalog(const std::string&path){std::ifstream input(path);std::string line;size_t expected=0;materialFingerprint.clear();std::unordered_set<std::string> keys;if(!input)return false;while(std::getline(input,line)){if(!line.empty()&&line.back()=='\r')line.pop_back();if(line.rfind("#",0)==0){auto count=line.find("count=");if(count!=std::string::npos)try{expected=std::stoull(line.substr(count+6));}catch(...){}auto fingerprint=line.find("fingerprint=");if(fingerprint!=std::string::npos)materialFingerprint=line.substr(fingerprint+12,64);continue;}auto fields=Split(line,'\t');const std::string icon=fields.size()==3?fields[2]:"";if((fields.size()!=2&&fields.size()!=3)||fields[0].empty()||fields[0].size()>256||fields[1].empty()||fields[1].size()>512||(!icon.empty()&&icon.rfind("/assets/items/",0)!=0)||!keys.insert(fields[0]).second)return false;catalog.push_back({EntryKind::Material,0,fields[0],fields[0],fields[1],icon});}return expected&&keys.size()==expected&&materialFingerprint.size()==64;}
 bool LoadUnlockCatalog(const std::string&path){std::ifstream input(path);std::string line;size_t expected=0;int schema=0;unlockFingerprint.clear();std::unordered_set<std::string> keys;if(!input)return false;while(std::getline(input,line)){if(!line.empty()&&line.back()=='\r')line.pop_back();if(line.rfind("#",0)==0){auto schemaAt=line.find("schema=");if(schemaAt!=std::string::npos)try{schema=std::stoi(line.substr(schemaAt+7));}catch(...){}auto count=line.find("count=");if(count!=std::string::npos)try{expected=std::stoull(line.substr(count+6));}catch(...){}auto fingerprint=line.find("fingerprint=");if(fingerprint!=std::string::npos)unlockFingerprint=line.substr(fingerprint+12,64);continue;}auto fields=Split(line,'\t');int requiredLevel=0;try{if(fields.size()==8)requiredLevel=std::stoi(fields[7]);}catch(...){return false;}const bool requirementsValid=(fields.size()==8)&&((fields[6].empty()&&requiredLevel==0)||(fields[6].rfind("SKILL_",0)==0&&fields[6].size()<=128&&requiredLevel>=1&&requiredLevel<=200));if(fields.size()!=8||fields[0].empty()||fields[0].size()>256||(fields[1]!="perk"&&fields[1]!="spell")||fields[2].empty()||fields[2].size()>256||fields[3].empty()||fields[3].size()>512||fields[4].rfind("/assets/spells-and-perks/",0)!=0||!requirementsValid||!keys.insert(fields[0]).second)return false;catalog.push_back({fields[1]=="spell"?EntryKind::Spell:EntryKind::Perk,0,fields[0],fields[2],fields[3],fields[4],fields[6],requiredLevel});}return schema==2&&expected&&keys.size()==expected&&unlockFingerprint.size()==64;}
-void ResolveCatalogObjects(){std::unordered_map<std::string,uintptr_t> items,perks;for(int32_t i=0;i<g_Engine->GetObjectCount();++i){uintptr_t object=g_Engine->GetObjectByIndex(i);if(!object||!g_Engine->IsObjectLive(object))continue;std::string key=g_Engine->GetObjectName(object);if(key.empty()||key.rfind("Default__",0)==0)continue;if(g_Engine->IsA(object,"ItemData"))items.emplace(key,object);else if(g_Engine->IsA(object,"SkillPerkData"))perks.emplace(key,object);}std::uint64_t materials=0,unlocks=0;for(auto&entry:catalog){const auto&loaded=entry.kind==EntryKind::Material?items:perks;auto found=loaded.find(entry.key);entry.object=found==loaded.end()?0:found->second;if(entry.object){if(entry.kind==EntryKind::Material)++materials;else ++unlocks;}}resolvedMaterialEntries=materials;resolvedUnlockEntries=unlocks;nextMaterialResolve=std::chrono::steady_clock::now()+std::chrono::seconds(5);}
+void ResolveCatalogObjects(){
+    static std::unordered_map<std::string,uintptr_t> items,perks;
+    static std::unordered_set<std::string> materialKeys,unlockKeys;
+    static int32_t cursor=0;
+    if(cursor==0){
+        items.clear();perks.clear();materialKeys.clear();unlockKeys.clear();
+        for(const auto&entry:catalog){
+            if(entry.kind==EntryKind::Material)materialKeys.insert(entry.key);
+            else unlockKeys.insert(entry.key);
+        }
+    }
+    const int32_t objectCount=g_Engine->GetObjectCount();
+    const auto started=std::chrono::steady_clock::now();
+    int inspected=0;
+    while(cursor<objectCount&&inspected<2048&&
+          std::chrono::steady_clock::now()-started<std::chrono::milliseconds(2)){
+        uintptr_t object=g_Engine->GetObjectByIndex(cursor++);++inspected;
+        if(!object||!g_Engine->IsObjectLive(object))continue;
+        std::string key=g_Engine->GetObjectName(object);
+        if(materialKeys.count(key)&&g_Engine->IsA(object,"ItemData"))items.emplace(key,object);
+        else if(unlockKeys.count(key)&&g_Engine->IsA(object,"SkillPerkData"))perks.emplace(key,object);
+    }
+    if(cursor<objectCount){
+        nextMaterialResolve=std::chrono::steady_clock::now()+std::chrono::milliseconds(10);
+        return;
+    }
+    cursor=0;
+    std::uint64_t materials=0,unlocks=0;
+    for(auto&entry:catalog){
+        const auto&loaded=entry.kind==EntryKind::Material?items:perks;
+        auto found=loaded.find(entry.key);
+        entry.object=found==loaded.end()?0:found->second;
+        if(entry.object){
+            if(entry.kind==EntryKind::Material)++materials;
+            else ++unlocks;
+        }
+    }
+    resolvedMaterialEntries=materials;resolvedUnlockEntries=unlocks;
+    items.clear();perks.clear();materialKeys.clear();unlockKeys.clear();
+    nextMaterialResolve=std::chrono::steady_clock::now()+
+        (materials+unlocks==catalog.size()?std::chrono::minutes(5):std::chrono::seconds(5));
+}
 bool Online(const Target&t){Lock lock(targetMutex);return std::any_of(targets.begin(),targets.end(),[&](const auto&v){return v.guid==t.guid&&v.controller==t.controller;});}
 }
 
@@ -154,7 +222,7 @@ bool InitializePlayerActivityDiscovery(const std::string&materialCatalogPath,con
     processEvent=reinterpret_cast<ProcessEventFn>(moduleBase+processOffset);
     const unsigned char legacyRegionQuerySignature[]={0x8b,0x87,0xe8,0x00,0x00,0x00,0x0f,0xa3,0xf0,0x0f,0x92,0xc0,0xc3};
     const unsigned char expandedRegionQuerySignature[]={0x83,0xfe,0x3e,0x77,0x0f,0x48,0x8b,0x87,0xe8,0x00,0x00,0x00,0x48,0x0f,0xa3,0xf0,0x0f,0x92,0xc0,0xc3};
-    for(const uintptr_t offset:{uintptr_t(0x0A634680),uintptr_t(0x0A532AF0),uintptr_t(0x0A532A50)}){const auto candidate=moduleBase+offset;const bool expanded=offset==0x0A634680;const auto*signature=expanded?expandedRegionQuerySignature:legacyRegionQuerySignature;const auto signatureSize=expanded?sizeof(expandedRegionQuerySignature):sizeof(legacyRegionQuerySignature);if(candidate<moduleBase||candidate+signatureSize>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),signatureSize)||std::memcmp(reinterpret_cast<void*>(candidate),signature,signatureSize))continue;if(nativeRegionQuery){nativeRegionQuery=0;break;}nativeRegionQuery=candidate;}
+    for(const uintptr_t offset:{uintptr_t(0x0A6349A0),uintptr_t(0x0A634680),uintptr_t(0x0A532AF0),uintptr_t(0x0A532A50)}){const auto candidate=moduleBase+offset;const bool expanded=offset==0x0A6349A0||offset==0x0A634680;const auto*signature=expanded?expandedRegionQuerySignature:legacyRegionQuerySignature;const auto signatureSize=expanded?sizeof(expandedRegionQuerySignature):sizeof(legacyRegionQuerySignature);if(candidate<moduleBase||candidate+signatureSize>moduleEnd||!Mem::Readable(reinterpret_cast<void*>(candidate),signatureSize)||std::memcmp(reinterpret_cast<void*>(candidate),signature,signatureSize))continue;if(nativeRegionQuery){nativeRegionQuery=0;break;}nativeRegionQuery=candidate;}
     regionServerLogPath=serverLogPath;PrimeRegionServerLog();
     hasPickedUpItem=g_Engine->FindFunction("ProgressComponent","HasPickedUpItem");
     isPerkUnlocked=g_Engine->FindFunction("SkillPerkComponent","IsPerkUnlocked");
